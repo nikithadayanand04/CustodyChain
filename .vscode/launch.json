@@ -1,0 +1,27 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "CustodyChain website (Flask)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "flask",
+      "args": ["--app", "app:create_app", "run", "--port", "5050", "--no-reload"],
+      "cwd": "${workspaceFolder}",
+      "python": "${workspaceFolder}/.venv/bin/python",
+      "preLaunchTask": "1. Start databases (MySQL + MongoDB)",
+      "jinja": true
+    },
+    {
+      "name": "Ledger worker",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/worker/ledger_worker.py",
+      "cwd": "${workspaceFolder}",
+      "python": "${workspaceFolder}/.venv/bin/python"
+    }
+  ],
+  "compounds": [
+    { "name": "CustodyChain: website + worker", "configurations": ["CustodyChain website (Flask)", "Ledger worker"] }
+  ]
+}

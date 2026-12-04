@@ -1,0 +1,94 @@
+/* =====================================================================
+   CustodyChain — "Evidence Bureau" theme (loaded last).
+   Fonts are unchanged (Instrument Serif headings, Inter, JetBrains Mono).
+   Colour: case-file navy ink, police blue accent, evidence-tape amber
+           highlight, teal = verified, red = tamper, violet = DBMS Lab.
+   ===================================================================== */
+
+html[data-theme], :root {
+  --navy: #14213D; --navy-2: #1E3158; --navy-3: #2A4170;
+  --bg: #EDF1F6; --bg-2: #E3E9F1; --surface: #FFFFFF; --raised: #FFFFFF; --raised-2: #F4F7FB;
+  --line: #D9E0EA; --line-soft: #E7ECF3; --line-strong: #BAC5D4;
+  --text: #14213D; --text-2: #34435F; --muted: #677891; --faint: #A3AFC0;
+
+  --amber: #1F5FBF; --amber-2: #174C9C; --amber-ink: #1F5FBF; --amber-wash: rgba(31, 95, 191, .09);   /* accent = police blue */
+  --blue: #1F5FBF; --blue-wash: rgba(31, 95, 191, .09);
+  --tape: #F2B705; --tape-2: #D9A300; --tape-ink: #8A6400; --tape-wash: rgba(242, 183, 5, .16);        /* evidence tape */
+  --teal: #0F9D7A; --teal-ink: #0B7A5F; --teal-wash: rgba(15, 157, 122, .11);
+  --red: #D7263D; --red-ink: #B21D31; --red-wash: rgba(215, 38, 61, .09);
+  --violet: #6C4AB6; --violet-wash: rgba(108, 74, 182, .10); --magenta: #C2357F;
+
+  --shadow: 0 1px 2px rgba(20, 33, 61, .05), 0 22px 46px -28px rgba(20, 33, 61, .30);
+  --shadow-lg: 0 2px 6px rgba(20, 33, 61, .05), 0 38px 76px -36px rgba(20, 33, 61, .38);
+}
+body {
+  background: radial-gradient(110% 55% at 50% -12%, #FFFFFF 0%, var(--bg) 58%) fixed, var(--bg); }
+::selection { background: var(--amber); color: #fff; }
+
+/* ---------- type ---------- */
+/* the emphasised word gets an evidence-tape highlight instead of a serif italic */
+.display em, .title em, .serif em { font-style: italic; color: var(--amber-ink);
+  background: linear-gradient(transparent 62%, var(--tape-wash) 62%, var(--tape-wash) 92%, transparent 92%); padding: 0 .06em; }
+.eyebrow { color: var(--tape-ink); }
+.eyebrow::before, .eyebrow::after { background: var(--tape); height: 2px; }
+.lede { color: var(--text-2); }
+code { background: var(--raised-2); color: var(--navy-3); }
+
+/* ---------- navigation: navy bar, amber active tab ---------- */
+.gnav { background: color-mix(in srgb, var(--navy) 94%, transparent); border-bottom: 3px solid var(--tape); }
+.gnav .brand { color: #fff; }
+.gnav .brand .ring { border-color: #fff; }
+.gnav .brand .dot { background: var(--tape); }
+.gnav .links { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .14); box-shadow: none; }
+.gnav .links a, .gnav .links button { color: #C7D2E4; }
+.gnav .links a:hover, .gnav .links button:hover { color: #fff; background: rgba(255, 255, 255, .08); }
+.gnav .links a.active { background: var(--tape); color: var(--navy); font-weight: 600; }
+.gnav .iconbtn, .gnav .menu-btn { color: #E4EAF4; border-color: rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .06); }
+.gnav .iconbtn:hover, .gnav .menu-btn:hover { background: rgba(255, 255, 255, .14); color: #fff; }
+.gnav .officer { color: #E4EAF4; }
+.gnav .officer .who span { color: #9FB0C9; }
+.gnav .officer .avatar { background: var(--tape); color: var(--navy); }
+.gnav .search, .gnav .kbd-search { color: #C7D2E4; }
+.dot-count { background: var(--red); color: #fff; }
+.gcrumb a { color: var(--amber-ink); }
+.sheet { background: var(--navy); color: #fff; }
+.sheet a { color: #fff; border-bottom-color: rgba(255, 255, 255, .14); }
+
+/* ---------- buttons ---------- */
+.btn-primary { background: var(--navy); color: #fff; }
+.btn-primary:hover { background: var(--amber); color: #fff; }
+.btn-accent { background: var(--tape); color: var(--navy); font-weight: 600; }
+.btn-accent:hover { background: var(--tape-2); color: var(--navy); }
+.btn-teal { background: var(--teal); color: #fff; }
+.btn-ghost:hover { border-color: var(--amber); color: var(--amber-ink); }
+.story .btn-primary, .story-end .btn-primary, .story-top .btn-primary { background: var(--navy); color: #fff; }
+.story .btn-primary:hover { background: var(--amber); }
+
+/* ---------- surfaces: colour-coded top edges ---------- */
+.panel, .panel.raised { border-top: 3px solid var(--amber); }
+.panel:nth-of-type(4n+2) { border-top-color: var(--teal); }
+.panel:nth-of-type(4n+3) { border-top-color: var(--tape); }
+.panel:nth-of-type(4n+4) { border-top-color: var(--violet); }
+.tile:hover { box-shadow: 0 0 0 2px var(--amber-wash), var(--shadow-lg); }
+.section-head .num { color: var(--tape-ink); background: var(--tape-wash); border-radius: 6px; padding: 2px 8px; }
+.table th { background: var(--raised-2); color: var(--navy-3); }
+.table tbody tr:hover td { background: var(--amber-wash); }
+.metric:nth-child(4n+1) .v, .metric:nth-child(4n+1) strong { color: var(--amber); }
+.metric:nth-child(4n+2) .v, .metric:nth-child(4n+2) strong { color: var(--teal); }
+.metric:nth-child(4n+3) .v, .metric:nth-child(4n+3) strong { color: var(--tape-ink); }
+.metric:nth-child(4n+4) .v, .metric:nth-child(4n+4) strong { color: var(--violet); }
+
+/* DBMS Lab is violet-coded */
+.lab-mod { border-top: 3px solid var(--violet); }
+.lab-mod .no { color: var(--violet); }
+.lab-mod .unit { color: var(--violet); background: var(--violet-wash); border-color: transparent; }
+.qlist button.on, .seg .on { background: var(--navy); color: #fff; }
+
+/* status colours stay meaningful */
+.stepper .s.on { border-top-color: var(--amber); color: var(--amber-ink); }
+.stepper .s.done { border-top-color: var(--teal); }
+.meter .fill { background: linear-gradient(90deg, var(--amber), var(--teal)); }
+.blk.lit { border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal-wash); }
+.chip { color: var(--text-2); }
+.input:focus, .select:focus { border-color: var(--amber); box-shadow: 0 0 0 3px var(--amber-wash); }
+.note-info { background: var(--amber-wash); border-color: transparent; color: var(--navy-2); }

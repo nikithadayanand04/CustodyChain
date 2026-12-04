@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Upload forensic report{% endblock %}
+{% block crumb %}<a href="{{ url_for('evidence.detail', evidence_id=ev.evidence_id) }}">{{ ev.evidence_id|evid }}</a> / <b>Forensic report</b>{% endblock %}
+{% block content %}
+<section class="hero">
+  <div><p class="eyebrow">Forensic lab · SQL + NoSQL</p><h1 class="display">Report on <em class="mono" style="font-style: normal">{{ ev.evidence_id|evid }}</em></h1>
+    <p class="lede">Upload the signed lab report. The file is stored encrypted with the evidence in MySQL, and its findings are stored in MongoDB.</p></div>
+</section>
+<div style="max-width: 900px" x-data='report({{ ev.evidence_id }}, {{ tool_templates|tojson }})'>
+  <template x-if="!done"><div>
+    <div class="grid-form">
+      <div class="field c3"><label for="tool">Tool</label><select class="select" id="tool" x-model="tool" @change="findings = JSON.stringify(templates[tool], null, 2)"><template x-for="t in Object.keys(templates)" :key="t"><option :value="t" x-text="t"></option></template></select></div>
+      <div class="field c3"><label for="ver">Tool version</label><input class="input" id="ver" x-model="version" placeholder="e.g. 7.62" maxlength="40"></div>
+      <div class="field c6"><label for="findings">Findings — JSON whose shape depends on the tool</label><textarea class="input mono small" id="findings" rows="9" x-model="findings" spellcheck="false"></textarea>
+        <span class="hint red" x-show="!jsonOk()" x-cloak>Not valid JSON yet — it must be an object like {"chats": 12}.</span></div>
+    </div>
+    <label class="dropzone d-block mt-3" @dragover.prevent @drop.prevent="pick($event.dataTransfer.files[0])">
+      <input type="file" class="visually-hidden" accept=".pdf,.json,.txt" @change="pick($event.target.files[0])">
+      <div class="fw-semibold" x-text="file ? file.name : 'Drop the signed report (PDF, JSON or TXT), or click to choose'"></div>
+      <div class="small muted mono" x-text="clientHash"></div></label>
+    <p class="label mt-4 mb-2">Five key-share holders</p>
+    <div class="grid-form"><template x-for="(h, i) in holders" :key="i"><div class="field c2"><select class="select" x-model="holders[i]" :aria-label="'Share holder ' + (i + 1)"><option value="">Choose…</option>{% for o in holders if not o.badge_no.startswith('LAB-') %}<option value="{{ o.officer_id }}">{{ o.full_name }} · {{ o.role }}</option>{% endfor %}</select></div></template></div>
+    <div class="note note-bad mt-3" x-show="err" x-cloak role="alert"><span x-text="err"></span></div>
+    <div class="bar mt-3" x-show="busy" x-cloak><div :style="'width:' + progress + '%'"></div></div>
+    <div class="d-flex justify-content-end mt-4"><button class="btn btn-primary" @click="submit()" :disabled="busy || !clientHash || !jsonOk() || !holdersOk()">Upload report</button></div>
+  </div></template>
+  <template x-if="done"><div>
+    <div class="note note-ok"><span>Report stored as <b class="mono" x-text="CC.evid(evidenceId)"></b> and linked to {{ ev.evidence_id|evid }}.</span></div>
+    {% include "partials/shares_modal.html" %}
+    <a class="btn btn-primary mt-3" x-show="sharesDone" href="{{ url_for('evidence.detail', evidence_id=ev.evidence_id) }}#reports">Back to the dossier →</a>
+  </div></template>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='vendor/hashwasm/sha256.umd.min.js') }}"></script><script src="{{ url_for('static', filename='js/labforms.js') }}"></script>{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "lab/_module.html" %}
+{% block module %}
+<div x-data="auditLab()" x-init="load()">
+  <template x-if="error"><div class="note note-bad" x-text="error"></div></template>
+  <div x-show="d">
+    <div class="section-head"><span class="num">1</span><h2>The hash chain</h2><span class="aside" x-text="d ? d.total_blocks + ' blocks in the MongoDB ledger · newest ' + (d.blocks.length) + ' shown, each hash recomputed now' : ''"></span></div>
+    <p class="small muted">Each block's hash = SHA-256(canonical JSON of the block including <span class="mono">prev_hash</span>). Change any field in any block and every later link stops matching.</p>
+    <div class="table-wrap"><table class="table fdtable">
+      <thead><tr><th>seq</th><th>source row</th><th>prev_hash</th><th>stored hash</th><th>recomputed</th><th></th></tr></thead>
+      <tbody><template x-for="(b, i) in (d ? d.blocks : [])" :key="b.seq">
+        <tr :style="i <= lit ? '' : 'opacity:.25'"><td x-text="b.seq"></td><td x-text="b.table + ' ' + b.op + ' #' + b.pk"></td><td class="muted" x-text="short(b.prev_hash)"></td><td x-text="short(b.hash)"></td><td :class="b.matches ? 'text-teal' : 'text-danger'" x-text="short(b.recomputed)"></td>
+          <td><span class="pill" :class="b.matches ? 'pill-ok' : 'pill-bad'" x-text="b.matches ? 'match' : 'MISMATCH'"></span></td></tr></template></tbody></table></div>
+    <div class="note note-info small mt-3" x-show="d && d.anchor"><div>Latest external anchor (outside both databases, <span class="mono">anchors/anchors.jsonl</span>): block <b class="mono" x-text="d && d.anchor && d.anchor.seq"></b> = <span class="mono" x-text="d && d.anchor && short(d.anchor.head_hash)"></span> at <span x-text="d && d.anchor && d.anchor.ts"></span></div></div>
+
+    <div class="section-head mt-5"><span class="num">2</span><h2>Whole-system verification</h2></div>
+    <button class="btn btn-primary" @click="verify()" :disabled="vBusy" x-text="vBusy ? 'Verifying both databases…' : 'Verify everything now'"></button>
+    <ul class="checks mt-3" x-show="rep">
+      <template x-for="(s, i) in (rep ? rep.steps : [])" :key="i">
+        <li :class="i < shown ? (s.ok ? 'pass' : 'fail') : 'run'"><span class="d" x-text="i < shown ? (s.ok ? '✓' : '✕') : i + 1"></span>
+          <div><b x-text="s.name"></b><div class="small muted" x-text="i < shown ? s.detail : 'checking…'"></div>
+            <template x-for="(f, j) in (i < shown ? s.failures.slice(0, 3) : [])" :key="j"><div class="small text-danger" x-text="f.message"></div></template></div></li>
+      </template>
+    </ul>
+    <div class="verdict mt-3" :class="rep && rep.ok ? 'ok' : 'bad'" x-show="rep && shown === rep.steps.length"><div x-text="rep && rep.ok ? 'All checks passed at ' + rep.checked_at + ' — recorded in integrity_check.' : 'Verification FAILED — see the failing step above. The result was recorded in integrity_check.'"></div></div>
+
+    <div class="section-head mt-5"><span class="num">3</span><h2>Append-only access log</h2><span class="aside" x-text="(d && d.events_scope === 'yours' ? 'your latest actions · ' : 'latest actions, all officers · ') + 'no account may UPDATE or DELETE these rows'"></span></div>
+    <div class="table-wrap"><table class="table"><thead><tr><th>#</th><th>Officer</th><th>Action</th><th>Item</th><th>Outcome</th><th>At</th></tr></thead>
+      <tbody><template x-for="e in (d ? d.events : [])" :key="e.log_id"><tr><td class="mono" x-text="e.log_id"></td><td x-text="e.full_name || '—'"></td><td class="mono small" x-text="e.action"></td><td class="mono" x-text="e.evidence_id ? CC.evid(e.evidence_id) : '—'"></td>
+        <td><span class="pill" :class="e.outcome === 'OK' ? 'pill-ok' : 'pill-bad'" x-text="e.outcome"></span></td><td class="small muted" x-text="CC.fmtTime(e.at)"></td></tr></template></tbody></table></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,2858 @@
+{
+ "database": "custodychain_test",
+ "tables": {
+  "access_log": {
+   "name": "access_log",
+   "columns": [
+    {
+     "name": "log_id",
+     "type": "bigint",
+     "null": false,
+     "key": "PRI",
+     "extra": "auto_increment",
+     "generated": null
+    },
+    {
+     "name": "officer_id",
+     "type": "int",
+     "null": true,
+     "key": "MUL",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "action",
+     "type": "varchar(40)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "evidence_id",
+     "type": "bigint",
+     "null": true,
+     "key": "MUL",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "outcome",
+     "type": "enum('OK','DENIED')",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "detail",
+     "type": "varchar(500)",
+     "null": true,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "ip",
+     "type": "varchar(45)",
+     "null": true,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "at",
+     "type": "datetime(3)",
+     "null": false,
+     "key": "",
+     "extra": "DEFAULT_GENERATED",
+     "generated": null
+    }
+   ],
+   "pk": [
+    "log_id"
+   ],
+   "unique": {},
+   "fks": [
+    {
+     "name": "fk_al_ev",
+     "columns": [
+      "evidence_id"
+     ],
+     "ref_table": "evidence",
+     "ref_columns": [
+      "evidence_id"
+     ]
+    },
+    {
+     "name": "fk_al_off",
+     "columns": [
+      "officer_id"
+     ],
+     "ref_table": "officer",
+     "ref_columns": [
+      "officer_id"
+     ]
+    }
+   ],
+   "checks": [],
+   "indexes": {
+    "ix_al_ev": {
+     "columns": [
+      "evidence_id"
+     ],
+     "unique": false
+    },
+    "ix_al_officer_at": {
+     "columns": [
+      "officer_id",
+      "at"
+     ],
+     "unique": false
+    },
+    "PRIMARY": {
+     "columns": [
+      "log_id"
+     ],
+     "unique": true
+    }
+   },
+   "triggers": [
+    {
+     "name": "trg_al_no_delete",
+     "timing": "BEFORE",
+     "event": "DELETE"
+    },
+    {
+     "name": "trg_al_no_update",
+     "timing": "BEFORE",
+     "event": "UPDATE"
+    }
+   ]
+  },
+  "backup_run": {
+   "name": "backup_run",
+   "columns": [
+    {
+     "name": "backup_id",
+     "type": "int",
+     "null": false,
+     "key": "PRI",
+     "extra": "auto_increment",
+     "generated": null
+    },
+    {
+     "name": "trigger_kind",
+     "type": "enum('MANUAL','SCHEDULED')",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "result",
+     "type": "enum('OK','FAILED')",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "mysql_file",
+     "type": "varchar(120)",
+     "null": true,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "mysql_sha256",
+     "type": "char(64)",
+     "null": true,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "mongo_file",
+     "type": "varchar(120)",
+     "null": true,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "mongo_sha256",
+     "type": "char(64)",
+     "null": true,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "total_bytes",
+     "type": "bigint",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "duration_ms",
+     "type": "int",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "detail",
+     "type": "varchar(300)",
+     "null": true,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "started_by",
+     "type": "int",
+     "null": false,
+     "key": "MUL",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "started_at",
+     "type": "datetime(3)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    }
+   ],
+   "pk": [
+    "backup_id"
+   ],
+   "unique": {},
+   "fks": [
+    {
+     "name": "fk_bk_off",
+     "columns": [
+      "started_by"
+     ],
+     "ref_table": "officer",
+     "ref_columns": [
+      "officer_id"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "name": "ck_bk_ok",
+     "clause": "((`result` = _utf8mb4\\'FAILED\\') or ((`mysql_sha256` is not null) and (`mongo_sha256` is not null)))"
+    },
+    {
+     "name": "ck_bk_sizes",
+     "clause": "((`total_bytes` >= 0) and (`duration_ms` >= 0))"
+    }
+   ],
+   "indexes": {
+    "fk_bk_off": {
+     "columns": [
+      "started_by"
+     ],
+     "unique": false
+    },
+    "PRIMARY": {
+     "columns": [
+      "backup_id"
+     ],
+     "unique": true
+    }
+   },
+   "triggers": [
+    {
+     "name": "trg_bk_no_delete",
+     "timing": "BEFORE",
+     "event": "DELETE"
+    },
+    {
+     "name": "trg_bk_no_update",
+     "timing": "BEFORE",
+     "event": "UPDATE"
+    }
+   ]
+  },
+  "case_assignment": {
+   "name": "case_assignment",
+   "columns": [
+    {
+     "name": "case_id",
+     "type": "int",
+     "null": false,
+     "key": "PRI",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "officer_id",
+     "type": "int",
+     "null": false,
+     "key": "PRI",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "role_in_case",
+     "type": "enum('LEAD','MEMBER','ANALYST')",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    }
+   ],
+   "pk": [
+    "case_id",
+    "officer_id"
+   ],
+   "unique": {},
+   "fks": [
+    {
+     "name": "fk_ca_case",
+     "columns": [
+      "case_id"
+     ],
+     "ref_table": "case_file",
+     "ref_columns": [
+      "case_id"
+     ]
+    },
+    {
+     "name": "fk_ca_off",
+     "columns": [
+      "officer_id"
+     ],
+     "ref_table": "officer",
+     "ref_columns": [
+      "officer_id"
+     ]
+    }
+   ],
+   "checks": [],
+   "indexes": {
+    "fk_ca_off": {
+     "columns": [
+      "officer_id"
+     ],
+     "unique": false
+    },
+    "PRIMARY": {
+     "columns": [
+      "case_id",
+      "officer_id"
+     ],
+     "unique": true
+    }
+   },
+   "triggers": []
+  },
+  "case_file": {
+   "name": "case_file",
+   "columns": [
+    {
+     "name": "case_id",
+     "type": "int",
+     "null": false,
+     "key": "PRI",
+     "extra": "auto_increment",
+     "generated": null
+    },
+    {
+     "name": "unit_id",
+     "type": "int",
+     "null": false,
+     "key": "MUL",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "fir_no",
+     "type": "varchar(30)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "title",
+     "type": "varchar(200)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "summary",
+     "type": "varchar(600)",
+     "null": true,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "status",
+     "type": "enum('OPEN','UNDER_TRIAL','CLOSED')",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "registered_on",
+     "type": "date",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "lead_officer_id",
+     "type": "int",
+     "null": false,
+     "key": "MUL",
+     "extra": "",
+     "generated": null
+    }
+   ],
+   "pk": [
+    "case_id"
+   ],
+   "unique": {
+    "uq_case_fir": [
+     "unit_id",
+     "fir_no"
+    ]
+   },
+   "fks": [
+    {
+     "name": "fk_case_lead",
+     "columns": [
+      "lead_officer_id"
+     ],
+     "ref_table": "officer",
+     "ref_columns": [
+      "officer_id"
+     ]
+    },
+    {
+     "name": "fk_case_unit",
+     "columns": [
+      "unit_id"
+     ],
+     "ref_table": "unit",
+     "ref_columns": [
+      "unit_id"
+     ]
+    }
+   ],
+   "checks": [],
+   "indexes": {
+    "fk_case_lead": {
+     "columns": [
+      "lead_officer_id"
+     ],
+     "unique": false
+    },
+    "PRIMARY": {
+     "columns": [
+      "case_id"
+     ],
+     "unique": true
+    },
+    "uq_case_fir": {
+     "columns": [
+      "unit_id",
+      "fir_no"
+     ],
+     "unique": true
+    }
+   },
+   "triggers": [
+    {
+     "name": "trg_ob_case_ins",
+     "timing": "AFTER",
+     "event": "INSERT"
+    },
+    {
+     "name": "trg_ob_case_upd",
+     "timing": "AFTER",
+     "event": "UPDATE"
+    }
+   ]
+  },
+  "case_section": {
+   "name": "case_section",
+   "columns": [
+    {
+     "name": "case_id",
+     "type": "int",
+     "null": false,
+     "key": "PRI",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "section_code",
+     "type": "varchar(30)",
+     "null": false,
+     "key": "PRI",
+     "extra": "",
+     "generated": null
+    }
+   ],
+   "pk": [
+    "case_id",
+    "section_code"
+   ],
+   "unique": {},
+   "fks": [
+    {
+     "name": "fk_cs_case",
+     "columns": [
+      "case_id"
+     ],
+     "ref_table": "case_file",
+     "ref_columns": [
+      "case_id"
+     ]
+    },
+    {
+     "name": "fk_cs_sec",
+     "columns": [
+      "section_code"
+     ],
+     "ref_table": "legal_section",
+     "ref_columns": [
+      "section_code"
+     ]
+    }
+   ],
+   "checks": [],
+   "indexes": {
+    "fk_cs_sec": {
+     "columns": [
+      "section_code"
+     ],
+     "unique": false
+    },
+    "PRIMARY": {
+     "columns": [
+      "case_id",
+      "section_code"
+     ],
+     "unique": true
+    }
+   },
+   "triggers": []
+  },
+  "correction": {
+   "name": "correction",
+   "columns": [
+    {
+     "name": "correction_id",
+     "type": "bigint",
+     "null": false,
+     "key": "PRI",
+     "extra": "auto_increment",
+     "generated": null
+    },
+    {
+     "name": "target_table",
+     "type": "enum('evidence','custody_record','case_file')",
+     "null": false,
+     "key": "MUL",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "target_id",
+     "type": "bigint",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "field_name",
+     "type": "varchar(64)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "old_value",
+     "type": "varchar(500)",
+     "null": true,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "new_value",
+     "type": "varchar(500)",
+     "null": true,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "reason",
+     "type": "varchar(500)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "requested_by",
+     "type": "int",
+     "null": false,
+     "key": "MUL",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "approved_by",
+     "type": "int",
+     "null": true,
+     "key": "MUL",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "status",
+     "type": "enum('PENDING','APPROVED','REJECTED')",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "created_at",
+     "type": "datetime(3)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "decided_at",
+     "type": "datetime(3)",
+     "null": true,
+     "key": "",
+     "extra": "",
+     "generated": null
+    }
+   ],
+   "pk": [
+    "correction_id"
+   ],
+   "unique": {},
+   "fks": [
+    {
+     "name": "fk_corr_app",
+     "columns": [
+      "approved_by"
+     ],
+     "ref_table": "officer",
+     "ref_columns": [
+      "officer_id"
+     ]
+    },
+    {
+     "name": "fk_corr_req",
+     "columns": [
+      "requested_by"
+     ],
+     "ref_table": "officer",
+     "ref_columns": [
+      "officer_id"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "name": "ck_maker_checker",
+     "clause": "((`approved_by` is null) or (`approved_by` <> `requested_by`))"
+    }
+   ],
+   "indexes": {
+    "fk_corr_app": {
+     "columns": [
+      "approved_by"
+     ],
+     "unique": false
+    },
+    "fk_corr_req": {
+     "columns": [
+      "requested_by"
+     ],
+     "unique": false
+    },
+    "ix_corr_target": {
+     "columns": [
+      "target_table",
+      "target_id"
+     ],
+     "unique": false
+    },
+    "PRIMARY": {
+     "columns": [
+      "correction_id"
+     ],
+     "unique": true
+    }
+   },
+   "triggers": [
+    {
+     "name": "trg_corr_before_delete",
+     "timing": "BEFORE",
+     "event": "DELETE"
+    },
+    {
+     "name": "trg_corr_before_update",
+     "timing": "BEFORE",
+     "event": "UPDATE"
+    },
+    {
+     "name": "trg_ob_corr_ins",
+     "timing": "AFTER",
+     "event": "INSERT"
+    },
+    {
+     "name": "trg_ob_corr_upd",
+     "timing": "AFTER",
+     "event": "UPDATE"
+    }
+   ]
+  },
+  "court_submission": {
+   "name": "court_submission",
+   "columns": [
+    {
+     "name": "submission_id",
+     "type": "bigint",
+     "null": false,
+     "key": "PRI",
+     "extra": "auto_increment",
+     "generated": null
+    },
+    {
+     "name": "evidence_id",
+     "type": "bigint",
+     "null": false,
+     "key": "MUL",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "court_unit_id",
+     "type": "int",
+     "null": false,
+     "key": "MUL",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "submitted_by",
+     "type": "int",
+     "null": false,
+     "key": "MUL",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "submitted_at",
+     "type": "datetime(3)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "certificate_sha256",
+     "type": "char(64)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "ledger_seq",
+     "type": "bigint",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "ledger_head_hash",
+     "type": "char(64)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    }
+   ],
+   "pk": [
+    "submission_id"
+   ],
+   "unique": {},
+   "fks": [
+    {
+     "name": "fk_cs_by",
+     "columns": [
+      "submitted_by"
+     ],
+     "ref_table": "officer",
+     "ref_columns": [
+      "officer_id"
+     ]
+    },
+    {
+     "name": "fk_cs_court",
+     "columns": [
+      "court_unit_id"
+     ],
+     "ref_table": "unit",
+     "ref_columns": [
+      "unit_id"
+     ]
+    },
+    {
+     "name": "fk_cs_ev",
+     "columns": [
+      "evidence_id"
+     ],
+     "ref_table": "evidence",
+     "ref_columns": [
+      "evidence_id"
+     ]
+    }
+   ],
+   "checks": [],
+   "indexes": {
+    "fk_cs_by": {
+     "columns": [
+      "submitted_by"
+     ],
+     "unique": false
+    },
+    "fk_cs_court": {
+     "columns": [
+      "court_unit_id"
+     ],
+     "unique": false
+    },
+    "fk_cs_ev": {
+     "columns": [
+      "evidence_id"
+     ],
+     "unique": false
+    },
+    "PRIMARY": {
+     "columns": [
+      "submission_id"
+     ],
+     "unique": true
+    }
+   },
+   "triggers": [
+    {
+     "name": "trg_cs_no_delete",
+     "timing": "BEFORE",
+     "event": "DELETE"
+    },
+    {
+     "name": "trg_cs_no_update",
+     "timing": "BEFORE",
+     "event": "UPDATE"
+    },
+    {
+     "name": "trg_ob_cs_ins",
+     "timing": "AFTER",
+     "event": "INSERT"
+    }
+   ]
+  },
+  "custody_ack": {
+   "name": "custody_ack",
+   "columns": [
+    {
+     "name": "custody_id",
+     "type": "bigint",
+     "null": false,
+     "key": "PRI",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "acknowledged_by",
+     "type": "int",
+     "null": false,
+     "key": "MUL",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "acknowledged_at",
+     "type": "datetime(3)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "seal_intact",
+     "type": "tinyint(1)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "note",
+     "type": "varchar(300)",
+     "null": true,
+     "key": "",
+     "extra": "",
+     "generated": null
+    }
+   ],
+   "pk": [
+    "custody_id"
+   ],
+   "unique": {},
+   "fks": [
+    {
+     "name": "fk_ack_cr",
+     "columns": [
+      "custody_id"
+     ],
+     "ref_table": "custody_record",
+     "ref_columns": [
+      "custody_id"
+     ]
+    },
+    {
+     "name": "fk_ack_off",
+     "columns": [
+      "acknowledged_by"
+     ],
+     "ref_table": "officer",
+     "ref_columns": [
+      "officer_id"
+     ]
+    }
+   ],
+   "checks": [],
+   "indexes": {
+    "fk_ack_off": {
+     "columns": [
+      "acknowledged_by"
+     ],
+     "unique": false
+    },
+    "PRIMARY": {
+     "columns": [
+      "custody_id"
+     ],
+     "unique": true
+    }
+   },
+   "triggers": [
+    {
+     "name": "trg_ack_before_insert",
+     "timing": "BEFORE",
+     "event": "INSERT"
+    },
+    {
+     "name": "trg_ack_no_delete",
+     "timing": "BEFORE",
+     "event": "DELETE"
+    },
+    {
+     "name": "trg_ack_no_update",
+     "timing": "BEFORE",
+     "event": "UPDATE"
+    },
+    {
+     "name": "trg_ob_ack_ins",
+     "timing": "AFTER",
+     "event": "INSERT"
+    }
+   ]
+  },
+  "custody_record": {
+   "name": "custody_record",
+   "columns": [
+    {
+     "name": "custody_id",
+     "type": "bigint",
+     "null": false,
+     "key": "PRI",
+     "extra": "auto_increment",
+     "generated": null
+    },
+    {
+     "name": "evidence_id",
+     "type": "bigint",
+     "null": false,
+     "key": "MUL",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "holder_officer_id",
+     "type": "int",
+     "null": false,
+     "key": "MUL",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "unit_id",
+     "type": "int",
+     "null": false,
+     "key": "MUL",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "purpose",
+     "type": "enum('SEIZURE','STORAGE','TRANSPORT','ANALYSIS','COURT')",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "received_at",
+     "type": "datetime(3)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "released_at",
+     "type": "datetime(3)",
+     "null": true,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "prev_custody_id",
+     "type": "bigint",
+     "null": true,
+     "key": "UNI",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "open_evidence_id",
+     "type": "bigint",
+     "null": true,
+     "key": "UNI",
+     "extra": "STORED GENERATED",
+     "generated": "if((`released_at` is null),`evidence_id`,NULL)"
+    }
+   ],
+   "pk": [
+    "custody_id"
+   ],
+   "unique": {
+    "uq_ev_cust": [
+     "evidence_id",
+     "custody_id"
+    ],
+    "uq_no_branch": [
+     "prev_custody_id"
+    ],
+    "uq_one_open": [
+     "open_evidence_id"
+    ]
+   },
+   "fks": [
+    {
+     "name": "fk_cr_ev",
+     "columns": [
+      "evidence_id"
+     ],
+     "ref_table": "evidence",
+     "ref_columns": [
+      "evidence_id"
+     ]
+    },
+    {
+     "name": "fk_cr_holder",
+     "columns": [
+      "holder_officer_id"
+     ],
+     "ref_table": "officer",
+     "ref_columns": [
+      "officer_id"
+     ]
+    },
+    {
+     "name": "fk_cr_unit",
+     "columns": [
+      "unit_id"
+     ],
+     "ref_table": "unit",
+     "ref_columns": [
+      "unit_id"
+     ]
+    },
+    {
+     "name": "fk_prev_same",
+     "columns": [
+      "evidence_id",
+      "prev_custody_id"
+     ],
+     "ref_table": "custody_record",
+     "ref_columns": [
+      "evidence_id",
+      "custody_id"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "name": "ck_times",
+     "clause": "((`released_at` is null) or (`released_at` >= `received_at`))"
+    }
+   ],
+   "indexes": {
+    "fk_cr_unit": {
+     "columns": [
+      "unit_id"
+     ],
+     "unique": false
+    },
+    "fk_prev_same": {
+     "columns": [
+      "evidence_id",
+      "prev_custody_id"
+     ],
+     "unique": false
+    },
+    "ix_cr_holder": {
+     "columns": [
+      "holder_officer_id"
+     ],
+     "unique": false
+    },
+    "PRIMARY": {
+     "columns": [
+      "custody_id"
+     ],
+     "unique": true
+    },
+    "uq_ev_cust": {
+     "columns": [
+      "evidence_id",
+      "custody_id"
+     ],
+     "unique": true
+    },
+    "uq_no_branch": {
+     "columns": [
+      "prev_custody_id"
+     ],
+     "unique": true
+    },
+    "uq_one_open": {
+     "columns": [
+      "open_evidence_id"
+     ],
+     "unique": true
+    }
+   },
+   "triggers": [
+    {
+     "name": "trg_cr_before_delete",
+     "timing": "BEFORE",
+     "event": "DELETE"
+    },
+    {
+     "name": "trg_cr_before_insert",
+     "timing": "BEFORE",
+     "event": "INSERT"
+    },
+    {
+     "name": "trg_cr_before_update",
+     "timing": "BEFORE",
+     "event": "UPDATE"
+    },
+    {
+     "name": "trg_ob_cr_ins",
+     "timing": "AFTER",
+     "event": "INSERT"
+    },
+    {
+     "name": "trg_ob_cr_upd",
+     "timing": "AFTER",
+     "event": "UPDATE"
+    }
+   ]
+  },
+  "evidence": {
+   "name": "evidence",
+   "columns": [
+    {
+     "name": "evidence_id",
+     "type": "bigint",
+     "null": false,
+     "key": "PRI",
+     "extra": "auto_increment",
+     "generated": null
+    },
+    {
+     "name": "case_id",
+     "type": "int",
+     "null": false,
+     "key": "MUL",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "item_no",
+     "type": "int",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "parent_evidence_id",
+     "type": "bigint",
+     "null": true,
+     "key": "MUL",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "kind",
+     "type": "enum('PHYSICAL','DIGITAL')",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "evidence_type",
+     "type": "enum('phone','laptop','hdd','usb','sim','forensic_image','extracted_file','cctv_export','document')",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "title",
+     "type": "varchar(120)",
+     "null": true,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "description",
+     "type": "varchar(500)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "seized_by",
+     "type": "int",
+     "null": false,
+     "key": "MUL",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "seized_at",
+     "type": "datetime(3)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "seizure_place",
+     "type": "varchar(200)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "sakshya_id",
+     "type": "char(16)",
+     "null": true,
+     "key": "UNI",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "malkhana_barcode",
+     "type": "varchar(32)",
+     "null": true,
+     "key": "UNI",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "sha256",
+     "type": "char(64)",
+     "null": true,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "enc_sha256",
+     "type": "char(64)",
+     "null": true,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "storage_uri",
+     "type": "varchar(255)",
+     "null": true,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "file_name",
+     "type": "varchar(255)",
+     "null": true,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "file_size",
+     "type": "bigint",
+     "null": true,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "status",
+     "type": "enum('SEALED_PENDING','ACTIVE','IN_COURT','DISPOSED')",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    }
+   ],
+   "pk": [
+    "evidence_id"
+   ],
+   "unique": {
+    "malkhana_barcode": [
+     "malkhana_barcode"
+    ],
+    "sakshya_id": [
+     "sakshya_id"
+    ],
+    "uq_ev_case_item": [
+     "case_id",
+     "item_no"
+    ]
+   },
+   "fks": [
+    {
+     "name": "fk_ev_case",
+     "columns": [
+      "case_id"
+     ],
+     "ref_table": "case_file",
+     "ref_columns": [
+      "case_id"
+     ]
+    },
+    {
+     "name": "fk_ev_parent",
+     "columns": [
+      "parent_evidence_id"
+     ],
+     "ref_table": "evidence",
+     "ref_columns": [
+      "evidence_id"
+     ]
+    },
+    {
+     "name": "fk_ev_seizer",
+     "columns": [
+      "seized_by"
+     ],
+     "ref_table": "officer",
+     "ref_columns": [
+      "officer_id"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "name": "ck_item_no",
+     "clause": "(`item_no` >= 1)"
+    },
+    {
+     "name": "ck_digital_hashes",
+     "clause": "((`kind` = _utf8mb4\\'PHYSICAL\\') or ((`sha256` is not null) and (`enc_sha256` is not null) and (`storage_uri` is not null)))"
+    },
+    {
+     "name": "ck_sha_format",
+     "clause": "((`sha256` is null) or regexp_like(`sha256`,_utf8mb4\\'^[0-9a-f]{64}$\\'))"
+    }
+   ],
+   "indexes": {
+    "fk_ev_seizer": {
+     "columns": [
+      "seized_by"
+     ],
+     "unique": false
+    },
+    "ix_ev_case": {
+     "columns": [
+      "case_id"
+     ],
+     "unique": false
+    },
+    "ix_ev_parent": {
+     "columns": [
+      "parent_evidence_id"
+     ],
+     "unique": false
+    },
+    "malkhana_barcode": {
+     "columns": [
+      "malkhana_barcode"
+     ],
+     "unique": true
+    },
+    "PRIMARY": {
+     "columns": [
+      "evidence_id"
+     ],
+     "unique": true
+    },
+    "sakshya_id": {
+     "columns": [
+      "sakshya_id"
+     ],
+     "unique": true
+    },
+    "uq_ev_case_item": {
+     "columns": [
+      "case_id",
+      "item_no"
+     ],
+     "unique": true
+    }
+   },
+   "triggers": [
+    {
+     "name": "trg_ev_before_delete",
+     "timing": "BEFORE",
+     "event": "DELETE"
+    },
+    {
+     "name": "trg_ev_before_update",
+     "timing": "BEFORE",
+     "event": "UPDATE"
+    },
+    {
+     "name": "trg_ev_item_no",
+     "timing": "BEFORE",
+     "event": "INSERT"
+    },
+    {
+     "name": "trg_ob_ev_ins",
+     "timing": "AFTER",
+     "event": "INSERT"
+    },
+    {
+     "name": "trg_ob_ev_upd",
+     "timing": "AFTER",
+     "event": "UPDATE"
+    }
+   ]
+  },
+  "integrity_check": {
+   "name": "integrity_check",
+   "columns": [
+    {
+     "name": "check_id",
+     "type": "bigint",
+     "null": false,
+     "key": "PRI",
+     "extra": "auto_increment",
+     "generated": null
+    },
+    {
+     "name": "evidence_id",
+     "type": "bigint",
+     "null": true,
+     "key": "MUL",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "scope",
+     "type": "enum('ITEM','SYSTEM')",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "result",
+     "type": "enum('PASS','FAIL')",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "checks_passed",
+     "type": "tinyint",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "checks_total",
+     "type": "tinyint",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "ledger_seq",
+     "type": "bigint",
+     "null": true,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "detail",
+     "type": "varchar(500)",
+     "null": true,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "checked_by",
+     "type": "int",
+     "null": false,
+     "key": "MUL",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "checked_at",
+     "type": "datetime(3)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    }
+   ],
+   "pk": [
+    "check_id"
+   ],
+   "unique": {},
+   "fks": [
+    {
+     "name": "fk_ic_ev",
+     "columns": [
+      "evidence_id"
+     ],
+     "ref_table": "evidence",
+     "ref_columns": [
+      "evidence_id"
+     ]
+    },
+    {
+     "name": "fk_ic_off",
+     "columns": [
+      "checked_by"
+     ],
+     "ref_table": "officer",
+     "ref_columns": [
+      "officer_id"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "name": "ck_ic_counts",
+     "clause": "(`checks_passed` between 0 and `checks_total`)"
+    },
+    {
+     "name": "ck_ic_scope",
+     "clause": "((`scope` = _utf8mb4\\'SYSTEM\\') = (`evidence_id` is null))"
+    }
+   ],
+   "indexes": {
+    "fk_ic_off": {
+     "columns": [
+      "checked_by"
+     ],
+     "unique": false
+    },
+    "ix_ic_ev_at": {
+     "columns": [
+      "evidence_id",
+      "checked_at"
+     ],
+     "unique": false
+    },
+    "PRIMARY": {
+     "columns": [
+      "check_id"
+     ],
+     "unique": true
+    }
+   },
+   "triggers": [
+    {
+     "name": "trg_ic_no_delete",
+     "timing": "BEFORE",
+     "event": "DELETE"
+    },
+    {
+     "name": "trg_ic_no_update",
+     "timing": "BEFORE",
+     "event": "UPDATE"
+    },
+    {
+     "name": "trg_ob_ic_ins",
+     "timing": "AFTER",
+     "event": "INSERT"
+    }
+   ]
+  },
+  "jurisdiction": {
+   "name": "jurisdiction",
+   "columns": [
+    {
+     "name": "jurisdiction_id",
+     "type": "int",
+     "null": false,
+     "key": "PRI",
+     "extra": "auto_increment",
+     "generated": null
+    },
+    {
+     "name": "state",
+     "type": "varchar(60)",
+     "null": false,
+     "key": "MUL",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "district",
+     "type": "varchar(60)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    }
+   ],
+   "pk": [
+    "jurisdiction_id"
+   ],
+   "unique": {
+    "uq_juris": [
+     "state",
+     "district"
+    ]
+   },
+   "fks": [],
+   "checks": [],
+   "indexes": {
+    "PRIMARY": {
+     "columns": [
+      "jurisdiction_id"
+     ],
+     "unique": true
+    },
+    "uq_juris": {
+     "columns": [
+      "state",
+      "district"
+     ],
+     "unique": true
+    }
+   },
+   "triggers": []
+  },
+  "key_share": {
+   "name": "key_share",
+   "columns": [
+    {
+     "name": "evidence_id",
+     "type": "bigint",
+     "null": false,
+     "key": "PRI",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "share_index",
+     "type": "tinyint",
+     "null": false,
+     "key": "PRI",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "holder_officer_id",
+     "type": "int",
+     "null": false,
+     "key": "MUL",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "share_hash",
+     "type": "char(64)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    }
+   ],
+   "pk": [
+    "evidence_id",
+    "share_index"
+   ],
+   "unique": {},
+   "fks": [
+    {
+     "name": "fk_ks_ev",
+     "columns": [
+      "evidence_id"
+     ],
+     "ref_table": "evidence",
+     "ref_columns": [
+      "evidence_id"
+     ]
+    },
+    {
+     "name": "fk_ks_off",
+     "columns": [
+      "holder_officer_id"
+     ],
+     "ref_table": "officer",
+     "ref_columns": [
+      "officer_id"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "name": "ck_ks_idx",
+     "clause": "(`share_index` between 1 and 5)"
+    }
+   ],
+   "indexes": {
+    "fk_ks_off": {
+     "columns": [
+      "holder_officer_id"
+     ],
+     "unique": false
+    },
+    "PRIMARY": {
+     "columns": [
+      "evidence_id",
+      "share_index"
+     ],
+     "unique": true
+    }
+   },
+   "triggers": [
+    {
+     "name": "trg_ks_no_delete",
+     "timing": "BEFORE",
+     "event": "DELETE"
+    },
+    {
+     "name": "trg_ks_no_update",
+     "timing": "BEFORE",
+     "event": "UPDATE"
+    },
+    {
+     "name": "trg_ob_ks_ins",
+     "timing": "AFTER",
+     "event": "INSERT"
+    }
+   ]
+  },
+  "lab_access_bench": {
+   "name": "lab_access_bench",
+   "columns": [
+    {
+     "name": "bench_id",
+     "type": "int",
+     "null": false,
+     "key": "PRI",
+     "extra": "auto_increment",
+     "generated": null
+    },
+    {
+     "name": "officer_id",
+     "type": "int",
+     "null": false,
+     "key": "MUL",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "action",
+     "type": "varchar(24)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "outcome",
+     "type": "enum('OK','DENIED')",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "at",
+     "type": "datetime",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "detail",
+     "type": "varchar(60)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    }
+   ],
+   "pk": [
+    "bench_id"
+   ],
+   "unique": {},
+   "fks": [],
+   "checks": [],
+   "indexes": {
+    "ix_bench_officer_at": {
+     "columns": [
+      "officer_id",
+      "at"
+     ],
+     "unique": false
+    },
+    "PRIMARY": {
+     "columns": [
+      "bench_id"
+     ],
+     "unique": true
+    }
+   },
+   "triggers": []
+  },
+  "ledger_outbox": {
+   "name": "ledger_outbox",
+   "columns": [
+    {
+     "name": "outbox_id",
+     "type": "bigint",
+     "null": false,
+     "key": "PRI",
+     "extra": "auto_increment",
+     "generated": null
+    },
+    {
+     "name": "table_name",
+     "type": "varchar(40)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "op",
+     "type": "enum('INSERT','UPDATE')",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "pk_value",
+     "type": "varchar(64)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "row_json",
+     "type": "json",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "created_at",
+     "type": "datetime(3)",
+     "null": false,
+     "key": "",
+     "extra": "DEFAULT_GENERATED",
+     "generated": null
+    },
+    {
+     "name": "shipped_at",
+     "type": "datetime(3)",
+     "null": true,
+     "key": "MUL",
+     "extra": "",
+     "generated": null
+    }
+   ],
+   "pk": [
+    "outbox_id"
+   ],
+   "unique": {},
+   "fks": [],
+   "checks": [],
+   "indexes": {
+    "ix_outbox_pending": {
+     "columns": [
+      "shipped_at",
+      "outbox_id"
+     ],
+     "unique": false
+    },
+    "PRIMARY": {
+     "columns": [
+      "outbox_id"
+     ],
+     "unique": true
+    }
+   },
+   "triggers": [
+    {
+     "name": "trg_ob_before_delete",
+     "timing": "BEFORE",
+     "event": "DELETE"
+    },
+    {
+     "name": "trg_ob_before_update",
+     "timing": "BEFORE",
+     "event": "UPDATE"
+    }
+   ]
+  },
+  "legal_section": {
+   "name": "legal_section",
+   "columns": [
+    {
+     "name": "section_code",
+     "type": "varchar(30)",
+     "null": false,
+     "key": "PRI",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "act",
+     "type": "enum('BNS','BNSS','BSA','IT_ACT')",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "title",
+     "type": "varchar(200)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    }
+   ],
+   "pk": [
+    "section_code"
+   ],
+   "unique": {},
+   "fks": [],
+   "checks": [],
+   "indexes": {
+    "PRIMARY": {
+     "columns": [
+      "section_code"
+     ],
+     "unique": true
+    }
+   },
+   "triggers": []
+  },
+  "officer": {
+   "name": "officer",
+   "columns": [
+    {
+     "name": "officer_id",
+     "type": "int",
+     "null": false,
+     "key": "PRI",
+     "extra": "auto_increment",
+     "generated": null
+    },
+    {
+     "name": "badge_no",
+     "type": "varchar(20)",
+     "null": false,
+     "key": "UNI",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "full_name",
+     "type": "varchar(120)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "designation",
+     "type": "varchar(80)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "role",
+     "type": "enum('IO','ANALYST','CUSTODIAN','COURT','ADMIN','AUDITOR')",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "unit_id",
+     "type": "int",
+     "null": false,
+     "key": "MUL",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "password_hash",
+     "type": "varchar(100)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "failed_attempts",
+     "type": "int",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "locked_until",
+     "type": "datetime(3)",
+     "null": true,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "is_active",
+     "type": "tinyint(1)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "created_at",
+     "type": "datetime(3)",
+     "null": false,
+     "key": "",
+     "extra": "DEFAULT_GENERATED",
+     "generated": null
+    }
+   ],
+   "pk": [
+    "officer_id"
+   ],
+   "unique": {
+    "badge_no": [
+     "badge_no"
+    ]
+   },
+   "fks": [
+    {
+     "name": "fk_officer_unit",
+     "columns": [
+      "unit_id"
+     ],
+     "ref_table": "unit",
+     "ref_columns": [
+      "unit_id"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "name": "ck_failed",
+     "clause": "(`failed_attempts` >= 0)"
+    }
+   ],
+   "indexes": {
+    "badge_no": {
+     "columns": [
+      "badge_no"
+     ],
+     "unique": true
+    },
+    "fk_officer_unit": {
+     "columns": [
+      "unit_id"
+     ],
+     "unique": false
+    },
+    "PRIMARY": {
+     "columns": [
+      "officer_id"
+     ],
+     "unique": true
+    }
+   },
+   "triggers": []
+  },
+  "physical_seal": {
+   "name": "physical_seal",
+   "columns": [
+    {
+     "name": "evidence_id",
+     "type": "bigint",
+     "null": false,
+     "key": "PRI",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "seal_no",
+     "type": "varchar(40)",
+     "null": false,
+     "key": "UNI",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "packaging",
+     "type": "varchar(120)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "condition_note",
+     "type": "varchar(300)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "recorded_by",
+     "type": "int",
+     "null": false,
+     "key": "MUL",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "recorded_at",
+     "type": "datetime(3)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    }
+   ],
+   "pk": [
+    "evidence_id"
+   ],
+   "unique": {
+    "uq_seal_no": [
+     "seal_no"
+    ]
+   },
+   "fks": [
+    {
+     "name": "fk_ps_ev",
+     "columns": [
+      "evidence_id"
+     ],
+     "ref_table": "evidence",
+     "ref_columns": [
+      "evidence_id"
+     ]
+    },
+    {
+     "name": "fk_ps_off",
+     "columns": [
+      "recorded_by"
+     ],
+     "ref_table": "officer",
+     "ref_columns": [
+      "officer_id"
+     ]
+    }
+   ],
+   "checks": [],
+   "indexes": {
+    "fk_ps_off": {
+     "columns": [
+      "recorded_by"
+     ],
+     "unique": false
+    },
+    "PRIMARY": {
+     "columns": [
+      "evidence_id"
+     ],
+     "unique": true
+    },
+    "uq_seal_no": {
+     "columns": [
+      "seal_no"
+     ],
+     "unique": true
+    }
+   },
+   "triggers": [
+    {
+     "name": "trg_ob_ps_ins",
+     "timing": "AFTER",
+     "event": "INSERT"
+    },
+    {
+     "name": "trg_ps_before_insert",
+     "timing": "BEFORE",
+     "event": "INSERT"
+    },
+    {
+     "name": "trg_ps_no_delete",
+     "timing": "BEFORE",
+     "event": "DELETE"
+    },
+    {
+     "name": "trg_ps_no_update",
+     "timing": "BEFORE",
+     "event": "UPDATE"
+    }
+   ]
+  },
+  "seizure_witness": {
+   "name": "seizure_witness",
+   "columns": [
+    {
+     "name": "evidence_id",
+     "type": "bigint",
+     "null": false,
+     "key": "PRI",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "officer_id",
+     "type": "int",
+     "null": false,
+     "key": "PRI",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "signed_at",
+     "type": "datetime(3)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    }
+   ],
+   "pk": [
+    "evidence_id",
+    "officer_id"
+   ],
+   "unique": {},
+   "fks": [
+    {
+     "name": "fk_sw_ev",
+     "columns": [
+      "evidence_id"
+     ],
+     "ref_table": "evidence",
+     "ref_columns": [
+      "evidence_id"
+     ]
+    },
+    {
+     "name": "fk_sw_off",
+     "columns": [
+      "officer_id"
+     ],
+     "ref_table": "officer",
+     "ref_columns": [
+      "officer_id"
+     ]
+    }
+   ],
+   "checks": [],
+   "indexes": {
+    "fk_sw_off": {
+     "columns": [
+      "officer_id"
+     ],
+     "unique": false
+    },
+    "PRIMARY": {
+     "columns": [
+      "evidence_id",
+      "officer_id"
+     ],
+     "unique": true
+    }
+   },
+   "triggers": [
+    {
+     "name": "trg_ob_sw_ins",
+     "timing": "AFTER",
+     "event": "INSERT"
+    },
+    {
+     "name": "trg_sw_before_insert",
+     "timing": "BEFORE",
+     "event": "INSERT"
+    },
+    {
+     "name": "trg_sw_no_delete",
+     "timing": "BEFORE",
+     "event": "DELETE"
+    },
+    {
+     "name": "trg_sw_no_update",
+     "timing": "BEFORE",
+     "event": "UPDATE"
+    }
+   ]
+  },
+  "transport_vehicle": {
+   "name": "transport_vehicle",
+   "columns": [
+    {
+     "name": "vehicle_id",
+     "type": "int",
+     "null": false,
+     "key": "PRI",
+     "extra": "auto_increment",
+     "generated": null
+    },
+    {
+     "name": "reg_no",
+     "type": "varchar(20)",
+     "null": false,
+     "key": "UNI",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "unit_id",
+     "type": "int",
+     "null": false,
+     "key": "MUL",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "api_key_hash",
+     "type": "char(64)",
+     "null": false,
+     "key": "UNI",
+     "extra": "",
+     "generated": null
+    }
+   ],
+   "pk": [
+    "vehicle_id"
+   ],
+   "unique": {
+    "api_key_hash": [
+     "api_key_hash"
+    ],
+    "reg_no": [
+     "reg_no"
+    ]
+   },
+   "fks": [
+    {
+     "name": "fk_tv_unit",
+     "columns": [
+      "unit_id"
+     ],
+     "ref_table": "unit",
+     "ref_columns": [
+      "unit_id"
+     ]
+    }
+   ],
+   "checks": [],
+   "indexes": {
+    "api_key_hash": {
+     "columns": [
+      "api_key_hash"
+     ],
+     "unique": true
+    },
+    "fk_tv_unit": {
+     "columns": [
+      "unit_id"
+     ],
+     "unique": false
+    },
+    "PRIMARY": {
+     "columns": [
+      "vehicle_id"
+     ],
+     "unique": true
+    },
+    "reg_no": {
+     "columns": [
+      "reg_no"
+     ],
+     "unique": true
+    }
+   },
+   "triggers": []
+  },
+  "unit": {
+   "name": "unit",
+   "columns": [
+    {
+     "name": "unit_id",
+     "type": "int",
+     "null": false,
+     "key": "PRI",
+     "extra": "auto_increment",
+     "generated": null
+    },
+    {
+     "name": "jurisdiction_id",
+     "type": "int",
+     "null": false,
+     "key": "MUL",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "unit_name",
+     "type": "varchar(120)",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    },
+    {
+     "name": "unit_type",
+     "type": "enum('station','cyber_cell','malkhana','fsl','court')",
+     "null": false,
+     "key": "",
+     "extra": "",
+     "generated": null
+    }
+   ],
+   "pk": [
+    "unit_id"
+   ],
+   "unique": {
+    "uq_unit_name": [
+     "jurisdiction_id",
+     "unit_name"
+    ]
+   },
+   "fks": [
+    {
+     "name": "fk_unit_juris",
+     "columns": [
+      "jurisdiction_id"
+     ],
+     "ref_table": "jurisdiction",
+     "ref_columns": [
+      "jurisdiction_id"
+     ]
+    }
+   ],
+   "checks": [],
+   "indexes": {
+    "PRIMARY": {
+     "columns": [
+      "unit_id"
+     ],
+     "unique": true
+    },
+    "uq_unit_name": {
+     "columns": [
+      "jurisdiction_id",
+      "unit_name"
+     ],
+     "unique": true
+    }
+   },
+   "triggers": []
+  }
+ },
+ "views": [
+  "v_access_daily",
+  "v_access_log",
+  "v_activity",
+  "v_backups",
+  "v_case_access",
+  "v_case_access_reason",
+  "v_case_activity",
+  "v_case_sections",
+  "v_case_team",
+  "v_cases",
+  "v_chain",
+  "v_corrections",
+  "v_court_submissions",
+  "v_current_custody",
+  "v_custody_events_daily",
+  "v_custody_gaps",
+  "v_custody_transfers",
+  "v_denied_daily",
+  "v_evidence_overview",
+  "v_integrity_checks",
+  "v_items_per_custodian",
+  "v_jurisdictions",
+  "v_key_shares",
+  "v_kpis",
+  "v_lab_turnaround",
+  "v_legal_sections",
+  "v_officer_auth",
+  "v_officers",
+  "v_outbox_stats",
+  "v_pending_acks",
+  "v_pending_outbox",
+  "v_provenance",
+  "v_suspicious_access",
+  "v_units",
+  "v_vehicle_keys",
+  "v_witnesses"
+ ],
+ "routines": [
+  {
+   "name": "fn_can_view_case",
+   "type": "FUNCTION",
+   "security": "DEFINER"
+  },
+  {
+   "name": "fn_is_case_member",
+   "type": "FUNCTION",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp_acknowledge_custody",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp_activate_evidence",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp_add_key_share",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp_add_witness",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp_assign_officer",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp_change_password",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp_create_case",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp_create_jurisdiction",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp_create_officer",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp_create_unit",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp_decide_correction",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp_lab_acid",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp_lab_hold_lock",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp_log_access",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp_record_backup",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp_record_integrity_check",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp_record_login",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp_register_derived",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp_register_evidence",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp_register_seizure",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp_register_vehicle",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp_request_correction",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp_reset_password",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp_search_evidence",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp_set_case_status",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp_set_officer_active",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp_submit_to_court",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp_transfer",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  },
+  {
+   "name": "sp__require",
+   "type": "PROCEDURE",
+   "security": "DEFINER"
+  }
+ ],
+ "grants": {
+  "coc_app": [
+   "GRANT USAGE ON *.* TO coc_app",
+   "GRANT EXECUTE ON `custodychain`.* TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_access_daily` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_access_log` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_activity` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_backups` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_case_access_reason` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_case_access` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_case_activity` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_case_sections` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_case_team` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_cases` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_chain` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_corrections` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_court_submissions` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_current_custody` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_custody_events_daily` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_custody_gaps` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_custody_transfers` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_denied_daily` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_evidence_overview` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_integrity_checks` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_items_per_custodian` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_jurisdictions` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_key_shares` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_kpis` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_lab_turnaround` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_legal_sections` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_officer_auth` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_officers` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_outbox_stats` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_pending_acks` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_pending_outbox` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_provenance` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_suspicious_access` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_units` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_vehicle_keys` TO coc_app",
+   "GRANT SELECT ON `custodychain`.`v_witnesses` TO coc_app"
+  ],
+  "coc_worker": [
+   "GRANT USAGE ON *.* TO coc_worker",
+   "GRANT SELECT, UPDATE (`shipped_at`) ON `custodychain`.`ledger_outbox` TO coc_worker"
+  ],
+  "coc_verifier": [
+   "GRANT USAGE ON *.* TO coc_verifier",
+   "GRANT SELECT ON `custodychain`.`case_file` TO coc_verifier",
+   "GRANT SELECT ON `custodychain`.`correction` TO coc_verifier",
+   "GRANT SELECT ON `custodychain`.`court_submission` TO coc_verifier",
+   "GRANT SELECT ON `custodychain`.`custody_ack` TO coc_verifier",
+   "GRANT SELECT ON `custodychain`.`custody_record` TO coc_verifier",
+   "GRANT SELECT ON `custodychain`.`evidence` TO coc_verifier",
+   "GRANT SELECT ON `custodychain`.`integrity_check` TO coc_verifier",
+   "GRANT SELECT ON `custodychain`.`key_share` TO coc_verifier",
+   "GRANT SELECT ON `custodychain`.`ledger_outbox` TO coc_verifier",
+   "GRANT SELECT ON `custodychain`.`physical_seal` TO coc_verifier",
+   "GRANT SELECT ON `custodychain`.`seizure_witness` TO coc_verifier"
+  ],
+  "coc_auditor": [
+   "GRANT USAGE ON *.* TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_access_daily` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_access_log` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_activity` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_backups` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_case_access_reason` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_case_access` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_case_activity` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_case_sections` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_case_team` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_cases` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_chain` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_corrections` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_court_submissions` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_current_custody` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_custody_events_daily` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_custody_gaps` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_custody_transfers` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_denied_daily` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_evidence_overview` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_integrity_checks` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_items_per_custodian` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_jurisdictions` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_kpis` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_lab_turnaround` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_legal_sections` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_officers` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_outbox_stats` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_pending_acks` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_pending_outbox` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_provenance` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_suspicious_access` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_units` TO coc_auditor",
+   "GRANT SELECT ON `custodychain`.`v_witnesses` TO coc_auditor"
+  ],
+  "coc_lab": [
+   "GRANT USAGE ON *.* TO coc_lab",
+   "GRANT SELECT ON `custodychain`.`access_log` TO coc_lab",
+   "GRANT SELECT ON `custodychain`.`custody_record` TO coc_lab",
+   "GRANT SELECT ON `custodychain`.`evidence` TO coc_lab",
+   "GRANT SELECT ON `custodychain`.`lab_access_bench` TO coc_lab",
+   "GRANT SELECT ON `custodychain`.`ledger_outbox` TO coc_lab",
+   "GRANT SELECT ON `custodychain`.`physical_seal` TO coc_lab",
+   "GRANT SELECT ON `performance_schema`.`data_lock_waits` TO coc_lab",
+   "GRANT SELECT ON `performance_schema`.`data_locks` TO coc_lab"
+  ]
+ }
+}

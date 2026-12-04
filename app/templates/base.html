@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}Workspace{% endblock %} · CustodyChain</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/mark.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+  {% block head %}{% endblock %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/cinema.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/gallery.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/titles.css') }}">
+</head>
+<body>
+{% include "partials/sprite.svg" %}
+{% block body %}
+<a class="skip" href="#main">Skip to content</a>
+<div x-data="{ nav: false }">
+  <div class="shell">
+    {% set over = oversight_items() %}
+    <header class="gnav">
+      <div class="d-flex align-items-center gap-2 min-w-0">
+        <button class="iconbtn menu-btn" type="button" @click="nav = true" aria-label="Open navigation"><svg><use href="#i-menu"/></svg></button>
+        <a class="brand" href="{{ url_for('main.dashboard') }}"><span class="ring" aria-hidden="true"></span>CustodyChain<span class="dot" aria-hidden="true"></span></a>
+      </div>
+      <nav class="links" aria-label="Main navigation">
+        {% for ep, label, sprite, _bi, _r in nav_items() %}{% set href = url_for(ep) %}
+        <a class="{{ 'active' if (href == '/' and current_path == '/') or (href != '/' and current_path.startswith(href)) }}" href="{{ href }}" {{ 'aria-current=page' if current_path == href }}>{{ label }}</a>
+        {% endfor %}
+        {% if over %}
+        <div class="position-relative" x-data="{ open: false }" @click.outside="open = false">
+          <button type="button" @click="open = !open" :aria-expanded="open">More <i class="bi bi-chevron-down" style="font-size:.65rem"></i></button>
+          <div class="pop more-pop" x-show="open" x-cloak x-transition.opacity>
+            {% for ep, label, sprite, _bi, _r in over %}<a class="pop-item" href="{{ url_for(ep) }}"><svg class="ico"><use href="#{{ sprite }}"/></svg> {{ label }}</a>{% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      </nav>
+      <div class="right">
+        {% if current_user.is_authenticated %}
+        <button class="iconbtn" type="button" data-palette-open aria-label="Search (Ctrl+K)"><svg class="ico"><use href="#i-search"/></svg></button>
+        <div class="position-relative" x-data="notes()" @click.outside="open = false">
+          <button class="iconbtn" type="button" @click="toggle()" :aria-expanded="open" aria-label="Notifications">
+            <svg><use href="#i-bell"/></svg><span class="dot-count" x-show="count" x-text="count" x-cloak></span></button>
+          <div class="pop" x-show="open" x-cloak x-transition.opacity>
+            <div class="pop-head">Needs your attention</div>
+            <template x-for="n in items" :key="n.url + n.title">
+              <a class="pop-item" :href="n.url">
+                <span class="pill" :class="n.kind === 'alert' ? 'pill-bad' : (n.kind === 'ack' ? 'pill-warn' : 'pill-muted')" x-text="n.kind === 'alert' ? 'alert' : n.kind"></span>
+                <span class="min-w-0"><span class="d-block small fw-semibold" x-text="n.title"></span><span class="d-block tiny muted truncate" x-text="n.text"></span></span>
+              </a>
+            </template>
+            <p class="muted small p-3 mb-0" x-show="!items.length">Nothing waiting. New hand-overs, decisions and alerts appear here.</p>
+          </div>
+        </div>
+        <div class="position-relative" x-data="{ open: false }" @click.outside="open = false">
+          <button class="officer" type="button" @click="open = !open" :aria-expanded="open">
+            <span class="avatar">{{ current_user.initials }}</span>
+            <span class="who"><b>{{ current_user.full_name }}</b><span>{{ current_user.role_label }} · {{ current_user.badge_no }}</span></span>
+          </button>
+          <div class="pop" style="width: 260px; right: 0; left: auto" x-show="open" x-cloak x-transition.opacity>
+            <div class="pop-head">{{ current_user.badge_no }} · {{ current_user.unit_name }}</div>
+            <a class="pop-item" href="{{ url_for('main.profile') }}"><svg class="ico"><use href="#i-admin"/></svg> Profile &amp; password</a>
+            <a class="pop-item" href="{{ url_for('main.welcome') }}"><svg class="ico"><use href="#i-fingerprint"/></svg> About CustodyChain</a>
+            <form method="post" action="{{ url_for('main.logout') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="pop-item w-100 border-0 bg-transparent red"><i class="bi bi-box-arrow-right"></i> Sign out</button>
+            </form>
+          </div>
+        </div>
+        {% else %}
+        <a class="btn btn-primary btn-sm" href="{{ url_for('main.login') }}">Sign in</a>
+        {% endif %}
+      </div>
+    </header>
+    {% if current_user.is_authenticated %}{% set ri = role_info() %}
+    <div class="rolebar" style="--tone: {{ ri.tone or '#3B3F46' }}" role="note" aria-label="Your role">
+      <span class="rb-role">{{ current_user.role_label }}</span>
+      <span class="rb-where"><svg class="ico"><use href="#i-desk"/></svg> {{ current_user.unit_name }}{% if current_user.district %} · {{ current_user.district }} district, {{ current_user.state }}{% endif %}</span>
+      <span class="rb-what">{{ ri.purpose }}</span>
+    </div>
+    {% endif %}
+    <div class="sheet" x-show="nav" x-cloak x-transition.opacity @keydown.escape.window="nav = false">
+      <button class="iconbtn close" type="button" @click="nav = false" aria-label="Close navigation">✕</button>
+      {% for ep, label, sprite, _bi, _r in nav_items() + over %}<a href="{{ url_for(ep) }}">{{ label }}</a>{% endfor %}
+    </div>
+    <main id="main" class="page page-in" tabindex="-1">
+      {% if false %}{% block crumb %}{% endblock %}{% endif %}{% set crumb = self.crumb() %}
+      {% if crumb|trim %}<nav class="gcrumb" aria-label="Breadcrumb">{{ crumb }}</nav>{% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% include "partials/palette.html" %}
+{% endblock %}
+
+<div class="toasts" id="toasts" aria-live="polite">
+  {% for cat, msg in get_flashed_messages(with_categories=true) %}
+  <div class="toast-cc {{ cat }}" role="status" data-autohide><span>{{ msg }}</span><button type="button" aria-label="Dismiss" data-dismiss-toast>×</button></div>
+  {% endfor %}
+</div>
+
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/htmx/htmx.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script src="{{ url_for('static', filename='js/cinema.js') }}"></script>
+{% block scripts %}{% endblock %}
+<script defer src="{{ url_for('static', filename='vendor/alpine/alpine.min.js') }}"></script>
+</body>
+</html>

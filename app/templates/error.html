@@ -1,0 +1,15 @@
+{% extends "base.html" if current_user.is_authenticated else "bare.html" %}
+{% from "macros.html" import empty %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<section style="max-width: 640px; margin: 8vh auto; text-align: center">
+  <div class="serif {{ 'red' if code == 403 else 'amber' }}" style="font-size: clamp(5rem, 14vw, 9rem); line-height: .9">{{ code }}</div>
+  <h1 class="title mt-3">{{ title }}</h1>
+  <p class="lede mx-auto mt-2">{{ message }}</p>
+  {% if code == 403 %}<p class="small muted">This refused attempt has been recorded in the access log.</p>{% endif %}
+  <div class="d-flex gap-2 justify-content-center mt-4">
+    <a class="btn btn-primary" href="{{ url_for('main.dashboard') }}">Back to the Investigation Desk</a>
+    <button class="btn btn-ghost" type="button" onclick="history.back()">Go back</button>
+  </div>
+</section>
+{% endblock %}

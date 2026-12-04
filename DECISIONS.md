@@ -1,0 +1,30 @@
+# Decisions (one line each)
+
+- Built and tested on macOS without Docker using the documented fallback (`DB_MODE=local`: Homebrew MySQL 8.0.46 + official MongoDB 7.0.14 binaries, 3 local `mongod`s); `docker-compose.yml` is provided for Ubuntu/Windows but was not run on this machine.
+- MySQL is published on port 3307 and Mongo on 27031–27033 so the project never collides with a MySQL/Mongo the student already runs.
+- Flask runs on port 5050 because macOS reserves 5000 for AirPlay.
+- The three Docker `mongod`s share one network namespace (`mongonet`) so member names `127.0.0.1:2703x` resolve identically inside containers and on the host — required for the host app to follow elections.
+- `db/mongo/init.js` (mongosh, Docker) and `db/mongo/schema.py` (pymongo, used by `make setup` everywhere) define the same collections/roles; setup re-applies them idempotently.
+- Reference data (`legal_section`) and the first ADMIN officer/unit/jurisdiction are inserted by root (every procedure needs an existing actor); everything else goes through stored procedures.
+- Extra columns `evidence.file_name`, `evidence.file_size` and table `transport_vehicle` were added (download names; per-vehicle API keys stored as SHA-256 only).
+- Corrections never edit the target row; approved values are overlaid in the UI/PDF ("shown on top of the original") — whitelisted fields only.
+- Transfers enforce receiver role by purpose (STORAGE→CUSTODIAN, ANALYSIS→ANALYST, COURT→COURT); TRANSPORT may go to any active officer.
+- Derived items (images, extracted files, lab reports) are created ACTIVE without a witness: they come from a write-blocked lab process and are bound to their parent by hash; only seizures need a second signature.
+- A physical item's optional seizure photo/eSakshya clip becomes its own DIGITAL child record (with key shares) so every file is hashed, encrypted and ledgered the same way.
+- Key shares are shown once in the browser and handed out as slips; the pilot assumes they are printed/sealed at seizure time — the server never stores them, only `share_hash`.
+- Limitation: decryption reconstructs the key on the server (in memory, per request); a stronger design would combine shares client-side or in an HSM so the server never sees the key.
+- Seed data writes its key shares to `seed_output/demo_shares.json` purely so the demo can decrypt files; real deployments never persist shares.
+- Ledger `seq` = `outbox_id`; because auto-increment ids can commit out of order or be skipped by rollbacks, the worker waits `LEDGER_GAP_GRACE` seconds (default 5) at a gap before treating it as a rollback, so the chain is always in seq order.
+- Ledger timestamps (`ts`) are the outbox `created_at` (commit-time clock of MySQL), stored as ISO strings so canonicalisation is byte-exact.
+- `canonical_json` normalises datetimes to millisecond ISO-8601 (MySQL `DATETIME(3)` precision), decimals to strings, bytes to hex, sorted keys, no whitespace.
+- Verify reads the raw base tables with a separate read-only MySQL user `coc_verifier` and the ledger with a read-only Mongo user; the web app user can touch neither.
+- External anchors are an append-only JSONL file outside both databases plus the anchor printed (text + QR) on every certificate/PDF; a production deployment would also publish them to a third party (e.g. a court or a timestamping service).
+- Threat model: tamper-evident — a root user can change data, but cannot do so undetected unless they also rewrite every copy of the external anchors.
+- Sessions are server-side documents in MongoDB (TTL, sliding 15-minute expiry); the signed Flask cookie only carries the random session token.
+- Broken-seal GPS pings are logged as alerts (`SEAL_BROKEN`, outcome OK) rather than refused accesses, so they do not inflate "suspicious access" counts.
+- Map tiles come from OpenStreetMap when online; offline the route still draws on a plain background (the lab may have no internet).
+- Frontend libraries and fonts (Bootstrap 5.3.3, Bootstrap Icons 1.11.3, htmx 1.9.12, Alpine 3.14.1, Chart.js 4.4.3, Leaflet 1.9.4, Inter, JetBrains Mono) are vendored in `app/static/vendor/`.
+- The test suite uses its own database/users (`custodychain_test`, suffix `_test`) so `make test` never touches demo data; each test module rebuilds from scratch.
+- The Playwright smoke test uses the installed Playwright Chromium, falling back to any cached headless-shell build if the exact version is missing (disk space on the dev machine was tight).
+- `make setup` drops and recreates both databases (fresh start for exhibitions); `make seed` must follow.
+- Seeded people, cases, numbers and places are fictional; FIR numbers, IMEIs and barcodes are partially masked placeholders.

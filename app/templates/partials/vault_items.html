@@ -1,0 +1,56 @@
+{% from "macros.html" import tile, art, pill, integrity, empty, pager %}
+<div class="htmx-indicator"><div class="tiles">{% for i in range(6) %}<div class="skeleton" style="height: 250px"></div>{% endfor %}</div></div>
+<div class="hide-loading">
+<p class="small muted mb-3">{{ total }} item{{ '' if total == 1 else 's' }} match</p>
+{% if not rows %}{{ empty('Nothing in the vault matches', 'Try a different investigation, type or integrity filter — or clear the keyword.', 'search') }}
+{% elif view == 'spotlight' %}
+<div class="spot" data-spot>
+  <div class="spot-stage" aria-roledescription="carousel" aria-label="Evidence spotlight">
+    {% for e in rows %}
+    <a class="scard" href="{{ url_for('evidence.detail', evidence_id=e.evidence_id) }}" data-title="{{ e.title or e.description }}" aria-label="{{ e.evidence_id|evid }} {{ e.title or e.description }}">
+      <div class="stage">{{ art(e.evidence_type) }}</div>
+      <span class="no">{{ e.evidence_id|evid }}</span>
+      <span class="lk">{% if e.kind == 'DIGITAL' %}AES-256{% else %}SEALED{% endif %}</span>
+      {% if e.status == 'SEALED_PENDING' %}<div class="tape"><span>AWAITING WITNESS</span></div>{% endif %}
+      {% if e.sha256 %}<span class="gl">{{ e.sha256|glyph(34, 'glyph') }}</span>{% endif %}
+      <span class="nm">{{ TYPE_LABEL.get(e.evidence_type, e.evidence_type) }}</span>
+      <template><span class="mono">{{ e.fir_no }}{% if e.item_no %} · item {{ e.item_no }}{% endif %}</span>{{ pill(e.status) }}{{ integrity(e.integrity_status, e.last_check_at) }}<span>{{ e.current_holder_name or '—' }}</span><span>Seized {{ e.seized_at|dt('%d %b %Y') }}</span></template>
+    </a>
+    {% endfor %}
+  </div>
+  <p class="spot-hint">DRAG · SWIPE · ARROW KEYS · CLICK THE CENTRE CARD TO OPEN</p>
+  <div class="spot-info">
+    <div class="count">01</div>
+    <div class="mid"><h3></h3><div class="meta"></div><div class="spot-dots"></div></div>
+    <div class="nav"><button type="button" data-step="-1" aria-label="Previous item">‹</button><button type="button" data-step="1" aria-label="Next item">›</button></div>
+  </div>
+</div>
+{% elif view == 'gallery' %}
+<div class="tiles">{% for e in rows %}{{ tile(e) }}{% endfor %}</div>
+{% elif view == 'list' %}
+<div class="table-wrap"><table class="table">
+  <thead><tr><th>ID</th><th>Item</th><th>Investigation</th><th>Custodian</th><th>Status</th><th>Integrity</th><th>Seized</th></tr></thead>
+  <tbody>{% for e in rows %}
+    <tr class="row-click" onclick="location.href='{{ url_for('evidence.detail', evidence_id=e.evidence_id) }}'">
+      <td><a class="mono amber" href="{{ url_for('evidence.detail', evidence_id=e.evidence_id) }}">{{ e.evidence_id|evid }}</a></td>
+      <td><span class="d-block">{{ e.title or e.description }}</span><span class="tiny muted">{{ TYPE_LABEL.get(e.evidence_type, e.evidence_type) }}</span></td>
+      <td class="mono small">{{ e.fir_no }}{% if e.item_no %} <span class="muted">/ {{ e.item_no }}</span>{% endif %}</td><td class="small">{{ e.current_holder_name or '—' }}</td>
+      <td>{{ pill(e.status) }}</td><td>{{ integrity(e.integrity_status, e.last_check_at) }}</td><td class="small nowrap">{{ e.seized_at|dt('%d %b %Y') }}</td></tr>
+  {% endfor %}</tbody></table></div>
+{% else %}
+<div class="stack">{% for e in rows %}
+  <a class="dossier" href="{{ url_for('evidence.detail', evidence_id=e.evidence_id) }}" style="grid-template-columns: 120px minmax(0,1fr) auto">
+    <div>{{ art(e.evidence_type) }}</div>
+    <div class="what"><span class="mono tiny amber">{{ e.evidence_id|evid }} · {{ e.fir_no }}</span><h3>{{ e.title or e.description }}</h3>
+      <div class="meta">{{ pill(e.status) }}{{ integrity(e.integrity_status, e.last_check_at) }}
+        <span>{{ TYPE_LABEL.get(e.evidence_type, e.evidence_type) }}</span>
+        <span>Seized {{ e.seized_at|dt('%d %b %Y, %H:%M') }}</span>
+        {% if e.current_holder_name %}<span>With {{ e.current_holder_name }} · {{ e.current_unit_name }}{% if e.current_purpose %} ({{ e.current_purpose|lower }}){% endif %}</span>{% endif %}
+        {% if e.file_name %}<span class="mono">{{ e.file_name }}{% if e.file_size %} · {{ e.file_size|size }}{% endif %}</span>{% endif %}
+        {% if e.parent_evidence_id %}<span>derived from {{ e.parent_evidence_id|evid }}</span>{% endif %}</div></div>
+    <div>{% if e.sha256 %}{{ e.sha256|glyph(54, 'glyph') }}{% else %}<span class="chip">physical</span>{% endif %}</div>
+  </a>
+{% endfor %}</div>
+{% endif %}
+{% if total > rows|length %}{{ pager(f.page, pages, total) }}{% endif %}
+</div>

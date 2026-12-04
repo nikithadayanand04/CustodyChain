@@ -1,0 +1,31 @@
+{% extends "lab/_module.html" %}
+{% block module %}
+<div x-data="concLab()">
+  <div class="concept" style="grid-template-columns: repeat(3, 1fr)">
+    <div class="lit"><b>1</b><p><strong>The problem</strong> — two officers press <em>Transfer</em> on the same item at the same moment. Without control, both could succeed and the item would have two holders (a <em>lost update</em>).</p></div>
+    <div class="lit"><b>2</b><p><strong>The fix</strong> — <code>sp_transfer</code> first locks the item&rsquo;s row with <code>SELECT … FOR UPDATE</code>. The second officer must <em>wait</em> until the first transaction finishes.</p></div>
+    <div class="lit"><b>3</b><p><strong>The result</strong> — after waiting, the second officer re-checks who holds the item, sees it has already moved, and is refused.</p></div>
+  </div>
+
+  <div class="lab-bar">
+    <button class="btn btn-primary" @click="run()" :disabled="busy" x-text="busy ? 'Running both transfers…' : 'Start both transfers at once'"></button>
+    <span class="small muted">Uses a practice item and practice officers (<span class="mono">LAB-CU-*</span>). Takes about two seconds.</span>
+  </div>
+  <template x-if="error"><div class="note note-bad" x-text="error"></div></template>
+
+  <div x-show="r">
+    <div class="cols cols-2">
+      <template x-for="a in (r ? r.phase_b.attempts : [])" :key="a.txn">
+        <div class="verdict" :class="a.outcome === 'COMMITTED' ? 'ok' : 'bad'"><div>
+          <div x-text="(a.txn === 'T1' ? 'Officer 1' : 'Officer 2') + ': transfer ' + r.phase_b.from + ' → ' + a.to"></div>
+          <div class="small fw-normal" x-text="a.outcome === 'COMMITTED' ? 'SUCCEEDED — the item is now with ' + a.to : 'REFUSED — ' + a.message"></div></div></div>
+      </template>
+    </div>
+    <div class="note note-info mt-3"><div>
+      After both tries the item has exactly <b class="mono" x-text="r && r.phase_b.open_records"></b> current holder
+      (<b class="mono" x-text="r && r.phase_b.final_holder"></b>).
+      <span x-show="r && r.phase_a && r.phase_a.waits">The second transaction had to wait for the row lock before it could continue.</span>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

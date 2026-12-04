@@ -1,0 +1,51 @@
+{% extends "lab/_module.html" %}
+{% block module %}
+<div x-data="acidLab()">
+  <div class="concept">
+    <div :class="r && (r.ok || r.counts.after.evidence === r.counts.before.evidence) ? 'lit' : ''"><b>A</b><p><strong>Atomicity</strong> — all steps are saved together, or none of them is.</p></div>
+    <div :class="r ? 'lit' : ''"><b>C</b><p><strong>Consistency</strong> — the database rules (keys, CHECK) never let wrong data in.</p></div>
+    <div :class="r && r.counts.during.evidence === r.counts.before.evidence ? 'lit' : ''"><b>I</b><p><strong>Isolation</strong> — other users cannot see the new rows until we commit.</p></div>
+    <div :class="r && r.durable ? 'lit' : ''"><b>D</b><p><strong>Durability</strong> — once committed, the data stays saved.</p></div>
+  </div>
+
+  <div class="lab-bar">
+    <button class="btn btn-primary" @click="failStep = 0; run()" :disabled="busy"><span x-text="busy && failStep == 0 ? 'Running…' : '1 · Run — all steps succeed'"></span></button>
+    <button class="btn btn-danger" @click="failStep = 3; failKind = 'CONSTRAINT'; run()" :disabled="busy"><span x-text="busy && failStep == 3 ? 'Running…' : '2 · Run — step 3 fails'"></span></button>
+    <span class="small muted">Uses a practice case (<span class="mono">LAB-0000</span>), so real cases are never touched.</span>
+  </div>
+
+  <div class="cols cols-main">
+    <div>
+      <div class="panel-title"><h3>The transaction, step by step</h3>
+        <span class="state" :class="{'text-teal': phase==='committed'}" x-text="{running:'IN PROGRESS', rollback:'UNDOING', committed:'SAVED (COMMIT)', rolledback:'NOTHING SAVED (ROLLBACK)'}[phase] || 'READY'"></span></div>
+      <ol class="txn">
+        <template x-for="s in (steps.length ? steps : [{n:0,label:'BEGIN',sql:'START TRANSACTION;',shown:''},{n:1,label:'Save the evidence item',sql:'INSERT INTO evidence …',shown:''},{n:2,label:'Save who holds it',sql:'INSERT INTO custody_record …',shown:''},{n:3,label:'Save the seal details',sql:'INSERT INTO physical_seal …',shown:''},{n:4,label:'Write the audit log',sql:'INSERT INTO access_log …',shown:''},{n:5,label:'COMMIT',sql:'COMMIT;',shown:''}])" :key="s.n">
+          <li :class="s.shown"><span class="k" x-text="String(s.n).padStart(2,'0')"></span>
+            <div><span x-text="({0:'BEGIN',1:'Save the evidence item',2:'Save who holds it',3:'Save the seal details',4:'Write the audit log',5:'COMMIT'})[s.n] || s.label"></span><code x-text="s.sql"></code></div>
+            <span class="state" x-text="{done:'✓ done', failed:'✕ failed', undone:'↺ undone', skipped:'not run', 'done-then-fail':'✓ then error'}[s.shown] || ''"></span></li>
+        </template>
+      </ol>
+      <template x-if="r && r.error">
+        <div class="note note-bad mt-3"><div><strong>Step 3 broke a database rule (a FOREIGN KEY), so the database undid steps 1 and 2 (ROLLBACK).</strong><div class="small">Nothing was saved — see the counts on the right.</div></div></div>
+      </template>
+      <template x-if="r && r.ok">
+        <div class="note note-ok mt-3"><div><strong>All steps worked, so everything was saved together (COMMIT).</strong> New item <span class="mono" x-text="CC.evid(r.result.evidence_id)"></span>.</div></div>
+      </template>
+    </div>
+    <div class="panel">
+      <div class="panel-title"><h3>Rows in each table</h3></div>
+      <table class="counts" x-show="r">
+        <thead><tr><th>Table</th><th>Before</th><th>After</th></tr></thead>
+        <tbody>
+          <template x-for="k in ['evidence','custody_record','physical_seal','access_log']" :key="k">
+            <tr><td class="mono small" x-text="k"></td><td x-text="r && r.counts.before[k]"></td>
+              <td :class="delta(k,'after') !== '±0' ? 'up' : ''" x-text="r ? r.counts.after[k] + ' (' + delta(k,'after') + ')' : ''"></td></tr>
+          </template>
+        </tbody>
+      </table>
+      <p class="small mt-3 mb-0" x-show="r" x-text="r && r.ok ? 'Every table went up by one: all saved together.' : 'No table changed: the failed transaction left no trace.'"></p>
+      <p class="small muted mb-0" x-show="!r">Press a button. The counts are read before and after the transaction.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,79 @@
+# CustodyChain infrastructure: MySQL 8.0 + a 3-member MongoDB replica set (rs0) with auth.
+# Flask, the ledger worker and the tests run on the host and connect to the published ports.
+#
+# The three mongod containers share one network namespace (the tiny `mongonet`
+# container) so that the replica-set member names 127.0.0.1:27031..27033 resolve
+# identically inside the containers and on the host. Any single mongod can be
+# stopped for the failover demo without affecting the others.
+name: custodychain
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: coc-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-RootDemo#2026}
+      MYSQL_ROOT_HOST: "%"
+    command: ["--log-bin-trust-function-creators=1", "--performance-schema=ON", "--mysqlx=OFF"]
+    ports: ["3307:3306"]
+    volumes: [mysql-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-RootDemo#2026}"]
+      interval: 5s
+      retries: 30
+
+  mongonet:
+    image: alpine:3.20
+    container_name: coc-mongonet
+    command: ["sleep", "infinity"]
+    ports: ["27031:27031", "27032:27032", "27033:27033"]
+
+  mongo1: &mongo
+    image: mongo:7.0
+    container_name: coc-mongo1
+    network_mode: "service:mongonet"
+    depends_on: [mongonet]
+    volumes:
+      - mongo1-data:/data/db
+      - ./docker/mongo/keyfile:/keyfile-src:ro
+    # mongod refuses a keyFile readable by others, and bind mounts on Windows/macOS
+    # cannot carry Unix permissions, so copy it and fix owner/mode at start-up.
+    entrypoint: ["bash", "-c", "cp /keyfile-src /data/keyfile && chmod 400 /data/keyfile && chown 999:999 /data/keyfile && exec docker-entrypoint.sh mongod --replSet rs0 --keyFile /data/keyfile --bind_ip_all --port 27031"]
+  mongo2:
+    <<: *mongo
+    container_name: coc-mongo2
+    volumes:
+      - mongo2-data:/data/db
+      - ./docker/mongo/keyfile:/keyfile-src:ro
+    entrypoint: ["bash", "-c", "cp /keyfile-src /data/keyfile && chmod 400 /data/keyfile && chown 999:999 /data/keyfile && exec docker-entrypoint.sh mongod --replSet rs0 --keyFile /data/keyfile --bind_ip_all --port 27032"]
+  mongo3:
+    <<: *mongo
+    container_name: coc-mongo3
+    volumes:
+      - mongo3-data:/data/db
+      - ./docker/mongo/keyfile:/keyfile-src:ro
+    entrypoint: ["bash", "-c", "cp /keyfile-src /data/keyfile && chmod 400 /data/keyfile && chown 999:999 /data/keyfile && exec docker-entrypoint.sh mongod --replSet rs0 --keyFile /data/keyfile --bind_ip_all --port 27033"]
+
+  # One-shot: rs.initiate + root user (localhost exception) + collections/users from init.js
+  mongo-init:
+    image: mongo:7.0
+    container_name: coc-mongo-init
+    network_mode: "service:mongonet"
+    depends_on: [mongo1, mongo2, mongo3]
+    environment:
+      MONGO_ROOT_USER: ${MONGO_ROOT_USER:-root}
+      MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-RootDemo2026}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:-AppDemo2026}
+      MONGO_LEDGER_PASSWORD: ${MONGO_LEDGER_PASSWORD:-LedgerDemo2026}
+      MONGO_AUDITOR_PASSWORD: ${MONGO_AUDITOR_PASSWORD:-AuditDemo2026}
+    volumes:
+      - ./docker/mongo/rs-init.sh:/rs-init.sh:ro
+      - ./db/mongo/init.js:/init.js:ro
+    entrypoint: ["bash", "/rs-init.sh"]
+    restart: "no"
+
+volumes:
+  mysql-data:
+  mongo1-data:
+  mongo2-data:
+  mongo3-data:

@@ -1,0 +1,27 @@
+/* Title colours — matched to the intro ribbon (plum → magenta → violet → blue → teal).
+   Fonts and layout are unchanged; only heading colour is set here. Loaded after gallery.css. */
+:root {
+  --ink-title: #1E1A2E;                          /* deep plum-black for heading text */
+  --title-grad: linear-gradient(100deg, #6E2A5C 0%, #C2357F 38%, #8A4FA0 68%, #4C6FA8 100%);
+  --eyebrow-ink: #8A4FA0;
+}
+
+/* main headings: deep ink, the italic phrase in the ribbon gradient */
+.display, .title, .serif, .section-head h2 { color: var(--ink-title); }
+.display em, .title em, .serif em {
+  font-style: italic;
+  background: var(--title-grad);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: #8A4FA0;   /* fallback colour */
+  padding-right: .06em;                                    /* keeps the italic tail inside the gradient */
+}
+.serif.amber, .display .amber, .hero .amber { color: #A12F6E !important; }
+
+/* small label above titles */
+.eyebrow { color: var(--eyebrow-ink); }
+.eyebrow::before { background: linear-gradient(90deg, transparent, #C2357F); }
+.eyebrow::after  { background: linear-gradient(90deg, #4C6FA8, transparent); }
+
+/* numbered section headings (01 Identity, 02 Chain of custody …) */
+.section-head .num { color: #C2357F; }
+.section-head .aside { color: #7A7590; }

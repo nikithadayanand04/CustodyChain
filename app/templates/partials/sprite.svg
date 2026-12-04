@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <!-- CustodyChain icon set (original). 24px grid, 1.5 stroke, currentColor. -->
+  <symbol id="i-desk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 20h18"/><path d="M5 20V10l7-5 7 5v10"/><path d="M9.5 20v-5h5v5"/><circle cx="12" cy="10.5" r="1.4"/>
+  </symbol>
+  <symbol id="i-dossier" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 6.5h6l1.6 2H20v10.5H4z"/><path d="M4 6.5V5h5"/><path d="M8 13h8M8 16h5"/>
+  </symbol>
+  <symbol id="i-vault" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3.5" y="4" width="17" height="15" rx="2"/><circle cx="12" cy="11.5" r="3.6"/><path d="M12 7.9v1.2M12 13.9v1.2M8.4 11.5h1.2M14.4 11.5h1.2"/><path d="M6.5 19v1.5M17.5 19v1.5"/>
+  </symbol>
+  <symbol id="i-register" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 3.5h8l4 4V20.5H6z"/><path d="M14 3.5v4h4"/><path d="M12 11v6M9 14h6"/>
+  </symbol>
+  <symbol id="i-chain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="5" cy="6" r="2.2"/><circle cx="19" cy="6" r="2.2"/><circle cx="12" cy="18" r="2.2"/><path d="M7.1 6.8l3.6 9.2M16.9 6.8l-3.6 9.2M7.2 6h9.6"/>
+  </symbol>
+  <symbol id="i-approve" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 5h9M4 9h6M4 13h5"/><path d="M13 17.5l2.5 2.5L20 14.5"/><rect x="11" y="11.5" width="10" height="10" rx="2" opacity=".0"/>
+  </symbol>
+  <symbol id="i-lab" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="12" cy="5.5" rx="7" ry="2.5"/><path d="M5 5.5v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-6"/><path d="M5 11.5v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-6"/><path d="M9 9.5v.01M9 15.5v.01"/>
+  </symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/></symbol>
+  <symbol id="i-reports" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-audit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12v17H6z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/><circle cx="16.5" cy="16.5" r="2.4"/><path d="M18.3 18.3l1.7 1.7"/></symbol>
+  <symbol id="i-admin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-fingerprint" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M6.5 7.5a7 7 0 0 1 11 0"/><path d="M5 11.5a7 7 0 0 1 14 0v1.5"/><path d="M8.5 20c1-2 1.5-4 1.5-7a2 2 0 0 1 4 0c0 3-.4 5.4-1.6 7.5"/><path d="M16.5 19.5c.6-1.6.9-3.6.9-6"/><path d="M6.2 17.5c.5-1.3.8-2.9.8-4.5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+  <symbol id="i-seal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="6"/><path d="M9 15.2L7.5 21l4.5-2 4.5 2-1.5-5.8"/><path d="M10 10l1.5 1.5 3-3"/></symbol>
+
+  <!-- Evidence artefact illustrations (120x84). Drawn with currentColor + .art-fill/.art-accent classes. -->
+  <symbol id="t-phone" viewBox="0 0 120 84"><rect x="44" y="8" width="32" height="68" rx="6" class="art-body"/><rect x="48" y="16" width="24" height="46" rx="2" class="art-screen"/><circle cx="60" cy="69" r="2.4" class="art-accent"/><path d="M55 12h10" class="art-line"/></symbol>
+  <symbol id="t-laptop" viewBox="0 0 120 84"><rect x="28" y="14" width="64" height="42" rx="4" class="art-body"/><rect x="33" y="19" width="54" height="32" rx="2" class="art-screen"/><path d="M18 62h84l-6 8H24z" class="art-body"/><path d="M52 66h16" class="art-line"/></symbol>
+  <symbol id="t-hdd" viewBox="0 0 120 84"><rect x="30" y="12" width="60" height="60" rx="6" class="art-body"/><circle cx="60" cy="38" r="18" class="art-screen"/><circle cx="60" cy="38" r="4" class="art-accent"/><path d="M72 58l6-12" class="art-line"/><circle cx="38" cy="64" r="2" class="art-accent"/><circle cx="82" cy="64" r="2" class="art-accent"/></symbol>
+  <symbol id="t-usb" viewBox="0 0 120 84"><rect x="38" y="30" width="48" height="24" rx="5" class="art-body"/><rect x="86" y="35" width="14" height="14" rx="1.5" class="art-screen"/><path d="M90 40h2M90 44h2M95 40h2M95 44h2" class="art-line"/><circle cx="48" cy="42" r="3" class="art-accent"/></symbol>
+  <symbol id="t-sim" viewBox="0 0 120 84"><path d="M42 10h28l12 12v52H42z" class="art-body"/><rect x="50" y="34" width="22" height="26" rx="3" class="art-screen"/><path d="M50 43h22M50 51h22M61 34v26" class="art-line"/></symbol>
+  <symbol id="t-forensic_image" viewBox="0 0 120 84"><circle cx="60" cy="42" r="30" class="art-body"/><circle cx="60" cy="42" r="20" class="art-screen"/><circle cx="60" cy="42" r="6" class="art-accent"/><path d="M60 12a30 30 0 0 1 26 15" class="art-line"/></symbol>
+  <symbol id="t-extracted_file" viewBox="0 0 120 84"><path d="M40 8h28l12 12v56H40z" class="art-body"/><path d="M68 8v12h12" class="art-line"/><path d="M47 34h26M47 42h26M47 50h18M47 58h22" class="art-line"/><text x="47" y="28" class="art-mono">01 0110</text></symbol>
+  <symbol id="t-cctv_export" viewBox="0 0 120 84"><rect x="20" y="16" width="80" height="52" rx="4" class="art-body"/><path d="M20 24h80M20 60h80" class="art-line"/><path d="M28 16v8M40 16v8M52 16v8M64 16v8M76 16v8M88 16v8M28 60v8M40 60v8M52 60v8M64 60v8M76 60v8M88 60v8" class="art-line"/><path d="M54 34l14 8-14 8z" class="art-accent"/></symbol>
+  <symbol id="t-document" viewBox="0 0 120 84"><path d="M40 8h28l12 12v56H40z" class="art-body"/><path d="M68 8v12h12" class="art-line"/><path d="M47 30h26M47 38h26M47 46h26M47 54h16" class="art-line"/><circle cx="72" cy="64" r="5" class="art-accent"/></symbol>
+</svg>

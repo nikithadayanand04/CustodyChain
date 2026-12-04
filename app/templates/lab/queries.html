@@ -1,0 +1,39 @@
+{% extends "lab/_module.html" %}
+{% block module %}
+<div x-data='queryLab({{ queries|tojson }})' x-init="run()">
+  <div class="cols cols-side">
+    <div>
+      <div class="panel-title"><h3>Pick a question</h3></div>
+      <ul class="qlist">
+        <template x-for="(q, i) in qs" :key="q[0]">
+          <li><button :class="{on: cur[0] === q[0]}" @click="pick(q)"><span class="k" x-text="String(i + 1).padStart(2, '0')"></span><span><span x-text="q[5]"></span><small x-text="q[1]"></small></span></button></li>
+        </template>
+      </ul>
+    </div>
+    <div class="stack" style="gap: 18px">
+      <div>
+        <p class="eyebrow mb-2" x-text="cur[1] + ' · ' + cur[2]"></p>
+        <h2 class="title" style="font-size: 1.8rem" x-text="cur[5]"></h2>
+        <p class="small muted mb-0">In relational algebra: <span class="mono" x-text="cur[3]"></span></p>
+      </div>
+      <div>
+        <div class="panel-title"><h3>The SQL</h3><span class="small muted">the website also adds a filter so you only see your own cases</span></div>
+        <pre class="plan" x-text="cur[6]"></pre>
+      </div>
+      <div>
+        <div class="panel-title"><h3>Answer from the live database</h3>
+          <div class="d-flex gap-2 align-items-center">
+            <span class="small muted" x-show="r" x-text="r ? r.total + ' row' + (r.total === 1 ? '' : 's') : ''"></span>
+            <button class="btn btn-ghost btn-sm" @click="run()" :disabled="busy" x-text="busy ? 'Running…' : 'Run again'"></button></div></div>
+        <template x-if="error"><div class="note note-bad" x-text="error"></div></template>
+        <div class="table-wrap" x-show="r && r.total">
+          <table class="table"><thead><tr><template x-for="c in (r ? r.columns : [])" :key="c"><th x-text="c"></th></template></tr></thead>
+            <tbody><template x-for="(row, i) in (r ? r.rows.slice(0, 15) : [])" :key="i"><tr><template x-for="(v, j) in row" :key="j"><td :class="typeof v === 'number' ? 'mono' : ''" x-text="v === null ? '—' : v"></td></template></tr></template></tbody></table>
+        </div>
+        <p class="small muted mt-2" x-show="r && r.total > 15" x-text="'Showing the first 15 of ' + (r ? r.total : 0) + ' rows.'"></p>
+        <div class="empty small muted" x-show="r && !r.total">No rows for the cases you can see — that is the real answer, not an error.</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

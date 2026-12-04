@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Search{% endblock %}
+{% block content %}
+<section class="hero" style="grid-template-columns: 1fr">
+  <div><p class="eyebrow">Search</p><h1 class="display">Find any item.</h1></div>
+</section>
+<form hx-get="{{ url_for('search.index') }}" hx-target="#results" hx-push-url="true" x-data="{ more: {{ 'true' if f.case or f.type or f.status or f['from'] or f.to or f.integrity else 'false' }} }"
+      hx-trigger="change, keyup changed delay:350ms from:input[name=q], submit" hx-indicator="#results">
+  <div class="d-flex gap-2 align-items-stretch mb-3">
+    <input class="input" style="font-size: 1.3rem; padding: 18px 20px" name="q" value="{{ f.q or '' }}" aria-label="Search" autofocus
+           placeholder="EV-0012, a hash prefix, FIR, file name, place…" maxlength="100">
+    <button type="button" class="btn btn-ghost" @click="more = !more" :aria-expanded="more">Filters</button>
+  </div>
+  <div class="filters" x-show="more" x-cloak>
+    <div class="field"><label for="case">Investigation</label><select class="select" id="case" name="case"><option value="">All</option>{% for c in cases %}<option value="{{ c.case_id }}" {{ 'selected' if f.case == c.case_id }}>{{ c.fir_no }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="type">Type</label><select class="select" id="type" name="type"><option value="">Any</option>{% for t in types %}<option value="{{ t }}" {{ 'selected' if f.type == t }}>{{ TYPE_LABEL.get(t, t) }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="status">Status</label><select class="select" id="status" name="status"><option value="">Any</option>{% for s in statuses %}<option value="{{ s }}" {{ 'selected' if f.status == s }}>{{ s.replace('_', ' ')|title }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="integrity">Integrity</label><select class="select" id="integrity" name="integrity"><option value="">Any</option>{% for k, l in integrity.items() %}<option value="{{ k }}" {{ 'selected' if f.integrity == k }}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="from">Seized from</label><input class="input" type="date" id="from" name="from" value="{{ f['from'] or '' }}"></div>
+    <div class="field"><label for="to">to</label><input class="input" type="date" id="to" name="to" value="{{ f.to or '' }}"></div>
+    <div class="field"><label for="sort">Sort</label><select class="select" id="sort" name="sort">{% for k, l in [('seized_at', 'Seized date'), ('evidence_id', 'Evidence ID'), ('case', 'FIR'), ('type', 'Type'), ('status', 'Status'), ('title', 'Title')] %}<option value="{{ k }}" {{ 'selected' if f.sort == k }}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="dir">Order</label><select class="select" id="dir" name="dir"><option value="DESC" {{ 'selected' if f.dir == 'DESC' }}>Newest first</option><option value="ASC" {{ 'selected' if f.dir == 'ASC' }}>Oldest first</option></select></div>
+    <div class="field"><label>&nbsp;</label><a class="btn btn-quiet" href="{{ url_for('search.index') }}">Clear</a></div>
+  </div>
+</form>
+<div id="results">{% include "partials/search_results.html" %}</div>
+<p class="tiny muted mt-4">Safe by design: whatever you type is treated only as text to search for, never as part of a database command. Try typing <span class="mono">' OR 1=1 --</span> — it is just searched for.</p>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% if not a.ok %}<p class="small amber mb-0">{{ a.reason }}</p>
+{% elif not a.flags %}<p class="small teal mb-0">No unusual officer-days among {{ a.rows }} analysed.</p>
+{% else %}
+<p class="tiny muted">{{ a.flagged }} of {{ a.rows }} officer-days flagged · {{ a.model }}</p>
+<ul class="rows">{% for f in a.flags %}
+  <li><span class="row-main"><span class="small fw-semibold d-block">{{ f.full_name }} <span class="mono tiny muted">{{ f.badge_no }} · {{ f.role }}</span></span>
+    <span class="tiny d-block">{{ f.day|dt('%d %b %Y') }} — {{ f.reason }}</span>
+    <span class="tiny muted mono d-block">{% for k, v in f.features.items() %}{{ k.replace('_', ' ') }} {{ v }}{{ ' · ' if not loop.last }}{% endfor %}</span></span>
+    <span class="mono small {{ 'red' if f.score < -0.1 else 'amber' }}" title="IsolationForest decision score — lower is more unusual">{{ '%.3f'|format(f.score) }}</span>
+    <a class="btn btn-quiet btn-sm" href="{{ url_for('audit_bp.index', officer=f.badge_no, **{'from': f.day.isoformat(), 'to': f.day.isoformat()}) }}">See entries</a></li>
+{% endfor %}</ul>
+{% endif %}

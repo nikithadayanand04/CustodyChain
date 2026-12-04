@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "macros.html" import hash %}
+{% block title %}Register derived evidence{% endblock %}
+{% block crumb %}<a href="{{ url_for('evidence.detail', evidence_id=ev.evidence_id) }}">{{ ev.evidence_id|evid }}</a> / <b>Derived item</b>{% endblock %}
+{% block content %}
+<section class="hero">
+  <div><p class="eyebrow">Forensic lab · provenance</p><h1 class="display">Derived from <em class="mono" style="font-style: normal">{{ ev.evidence_id|evid }}</em></h1>
+    <p class="lede">Register a forensic copy or an extracted file. It is fingerprinted, encrypted and linked to the original item, so you can always trace it back.</p></div>
+  <div class="panel"><p class="label mb-1">Parent</p><div class="fw-semibold">{{ ev.title }}</div><div class="mt-2">{{ hash(ev.sha256, True) }}</div></div>
+</section>
+<div style="max-width: 900px" x-data="derived({{ ev.evidence_id }})">
+  <template x-if="!done"><div>
+    <div class="grid-form">
+      <div class="field c2"><label for="dtype">Type</label><select class="select" id="dtype" x-model="etype"><option value="forensic_image">Forensic image (E01 / DD)</option><option value="extracted_file">Extracted file</option><option value="cctv_export">Video export</option></select></div>
+      <div class="field c4"><label for="dtitle">Short title</label><input class="input" id="dtitle" x-model="title" maxlength="120" placeholder="e.g. Physical image of internal storage"></div>
+      <div class="field c6"><label for="ddesc">Description</label><textarea class="input" id="ddesc" rows="2" x-model="desc" maxlength="500" placeholder="Tool, write-blocker, acquisition method…"></textarea></div>
+    </div>
+    <label class="dropzone d-block mt-3" @dragover.prevent @drop.prevent="pick($event.dataTransfer.files[0])">
+      <input type="file" class="visually-hidden" @change="pick($event.target.files[0])">
+      <div class="fw-semibold" x-text="file ? file.name + ' · ' + CC.fmtSize(file.size) : 'Drop the image or extracted file here, or click to choose'"></div>
+      <div class="small muted" x-show="hashing" x-text="'Fingerprinting… ' + hashPct + '%'"></div>
+    </label>
+    <div class="d-flex gap-3 align-items-center mt-3" x-show="clientHash" x-cloak><span x-html="glyphSvg"></span><span class="hashline mono small" x-text="clientHash"></span></div>
+    <p class="label mt-4 mb-2">Five key-share holders</p>
+    <div class="grid-form"><template x-for="(h, i) in holders" :key="i"><div class="field c2"><select class="select" x-model="holders[i]" :aria-label="'Share holder ' + (i + 1)"><option value="">Share <span x-text="i + 1"></span>…</option>{% for o in holders if not o.badge_no.startswith('LAB-') %}<option value="{{ o.officer_id }}">{{ o.full_name }} · {{ o.role }}</option>{% endfor %}</select></div></template></div>
+    <div class="note note-bad mt-3" x-show="err" x-cloak role="alert"><span x-text="err"></span></div>
+    <div class="bar mt-3" x-show="busy" x-cloak><div :style="'width:' + progress + '%'"></div></div>
+    <div class="d-flex justify-content-end mt-4"><button class="btn btn-primary" @click="submit()" :disabled="busy || !clientHash || desc.trim().length < 5 || !holdersOk()">Encrypt &amp; register</button></div>
+  </div></template>
+  <template x-if="done"><div>
+    <div class="note note-ok"><span>Registered as <b class="mono" x-text="CC.evid(evidenceId)"></b>, linked to {{ ev.evidence_id|evid }}. Browser and server fingerprints were compared.</span></div>
+    {% include "partials/shares_modal.html" %}
+    <a class="btn btn-primary mt-3" x-show="sharesDone" :href="'/evidence/' + evidenceId">Open the derived item →</a>
+  </div></template>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='vendor/hashwasm/sha256.umd.min.js') }}"></script><script src="{{ url_for('static', filename='js/labforms.js') }}"></script>{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% from "macros.html" import avatar %}
+{% block title %}Administration{% endblock %}
+{% block content %}
+<section class="hero">
+  <div><p class="eyebrow">Administration</p><h1 class="display">People, places, <em>permissions.</em></h1>
+    <p class="lede">Add officers, units and vehicles, reset passwords and check backups. Every change is checked against your role by the database itself.</p></div>
+</section>
+{% if new_key %}
+<div class="panel raised mb-4" style="border-color: var(--amber)"><div class="fw-semibold mb-2">API key for {{ new_key.reg_no }} — shown once</div>
+  <div class="share-code">{{ new_key.key }}</div><p class="tiny muted mb-0 mt-2">Configure it in the vehicle's GPS unit now. Only its SHA-256 is stored.</p></div>
+{% endif %}
+<section id="backups" class="mb-5">
+  <div class="section-head"><span class="num">00</span><h2>Scheduler, verification &amp; backups</h2><span class="aside">runs every night by itself; you can also run it now</span></div>
+  <div class="cols cols-2">
+    <div class="panel">
+      <div class="panel-title"><h3>Nightly jobs</h3></div>
+      <dl class="dl small">
+        <dt>Whole-system verify</dt><dd>daily at {{ sched.verify_at }} · next {{ sched.next_verify|dt('%d %b %H:%M') }}</dd>
+        <dt>Last verification</dt><dd>{% if sched.last_verify %}{{ sched.last_verify.result }} · {{ sched.last_verify.checks_passed }}/{{ sched.last_verify.checks_total }} checks · {{ sched.last_verify.checked_by_name }} · {{ sched.last_verify.checked_at|dt }}{% else %}<span class="muted">never run</span>{% endif %}</dd>
+        <dt>Encrypted backup</dt><dd>daily at {{ sched.backup_at }} · next {{ sched.next_backup|dt('%d %b %H:%M') }}</dd>
+      </dl>
+      <p class="tiny muted mt-2">These jobs run automatically every night.</p>
+      <div class="d-flex gap-2 flex-wrap mt-3">
+        <form method="post" action="{{ url_for('admin.verify_now') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-teal btn-sm">Verify whole system now</button></form>
+        <form method="post" action="{{ url_for('admin.run_backup') }}" data-confirm="Take an encrypted backup of MySQL and MongoDB now?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-primary btn-sm">Back up now</button></form>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title"><h3>Backup history</h3><span class="small muted">encrypted copies of both databases</span></div>
+      <ul class="rows">{% for b in sched.backups %}
+        <li><span class="pill {{ 'pill-ok' if b.result == 'OK' else 'pill-bad' }}">{{ b.result|lower }}</span>
+          <span class="row-main"><span class="small d-block">#{{ b.backup_id }} · {{ b.trigger_kind|lower }} · {{ b.started_by_name }} · {{ b.started_at|dt('%d %b %H:%M') }}</span>
+            <span class="tiny muted d-block truncate">{% if b.result == 'OK' %}{{ (b.total_bytes / 1024)|round|int }} KB in {{ b.duration_ms }} ms · {{ b.mysql_sha256[:12] }}…{% else %}{{ b.detail }}{% endif %}</span></span>
+          {% if b.files %}<span class="tiny {{ 'teal' if b.files.mysql and b.files.mongo else ('muted' if b.files.mysql is none else 'red') }}">{{ 'files intact' if b.files.mysql and b.files.mongo else ('pruned' if b.files.mysql is none else 'FILE CHANGED') }}</span>{% endif %}</li>
+      {% else %}<li class="small muted">No backups yet. Press “Back up now”, or wait for the nightly job.</li>{% endfor %}</ul>
+    </div>
+  </div>
+</section>
+
+<div class="cols cols-main">
+  <section>
+    <div class="section-head"><span class="num">01</span><h2>Officers</h2><span class="aside">{{ officers|length }} accounts</span></div>
+    <ul class="rows">{% for o in officers %}
+      <li x-data="{ reset: false }" style="flex-wrap: wrap">
+        {{ avatar(o.full_name) }}
+        <span class="row-main"><span class="small fw-semibold d-block">{{ o.full_name }}</span><span class="tiny muted mono">{{ o.badge_no }} · {{ o.designation }} · {{ o.unit_name }}</span></span>
+        <span class="chip">{{ o.role }}</span>
+        {% if not o.is_active %}<span class="pill pill-muted">inactive</span>{% elif o.locked_until and o.failed_attempts >= 5 %}<span class="pill pill-bad">locked</span>{% else %}<span class="pill pill-ok">active</span>{% endif %}
+        {% if o.officer_id != current_user.officer_id %}
+        <form method="post" action="{{ url_for('admin.toggle_officer', officer_id=o.officer_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="active" value="{{ '0' if o.is_active and not (o.locked_until and o.failed_attempts >= 5) else '1' }}">
+          <button class="btn btn-quiet btn-sm">{{ 'Deactivate' if o.is_active and not (o.locked_until and o.failed_attempts >= 5) else ('Unlock' if o.is_active else 'Activate') }}</button></form>
+        <button class="btn btn-quiet btn-sm" type="button" @click="reset = !reset" :aria-expanded="reset">Reset password</button>
+        <form x-show="reset" x-cloak class="d-flex gap-2 w-100 mt-2" method="post" action="{{ url_for('admin.reset_password', officer_id=o.officer_id) }}" data-confirm="Reset the password for {{ o.full_name }}?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input class="input" type="password" name="password" required minlength="8" autocomplete="new-password" placeholder="New password (8+, upper-case, digit)" aria-label="New password">
+          <button class="btn btn-ghost btn-sm">Set</button></form>
+        {% endif %}
+      </li>{% endfor %}</ul>
+  </section>
+  <div class="stack">
+    <form class="panel" method="post" action="{{ url_for('admin.create_officer') }}">
+      <div class="panel-title"><h3>New officer</h3></div>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="grid-form">
+        <div class="field c3"><label for="nb">Badge no.</label><input class="input mono" id="nb" name="badge_no" required maxlength="20"></div>
+        <div class="field c3"><label for="nr">Role</label><select class="select" id="nr" name="role">{% for k, v in roles.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+        <div class="field c6"><label for="nn">Full name</label><input class="input" id="nn" name="full_name" required maxlength="120"></div>
+        <div class="field c3"><label for="nd">Designation</label><input class="input" id="nd" name="designation" required maxlength="80" placeholder="Sub-Inspector"></div>
+        <div class="field c3"><label for="nu">Unit</label><select class="select" id="nu" name="unit_id">{% for u in units %}<option value="{{ u.unit_id }}">{{ u.unit_name }}</option>{% endfor %}</select></div>
+        <div class="field c6"><label for="np">Initial password</label><input class="input" id="np" name="password" type="password" required minlength="8" autocomplete="new-password"><span class="hint">8+ characters, an upper-case letter and a digit. Stored only as a bcrypt hash.</span></div>
+      </div>
+      <button class="btn btn-primary mt-3 w-100">Create officer</button>
+    </form>
+    <section class="panel">
+      <div class="panel-title"><h3>Units</h3></div>
+      <ul class="rows">{% for u in units %}<li><span class="chip">{{ u.unit_type }}</span><span class="small">{{ u.unit_name }}</span></li>{% endfor %}</ul>
+      <form class="grid-form mt-3" method="post" action="{{ url_for('admin.create_unit') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field c6"><label for="un">New unit name</label><input class="input" id="un" name="unit_name" required maxlength="120"></div>
+        <div class="field c3"><label for="ut">Type</label><select class="select" id="ut" name="unit_type">{% for t in ['station', 'cyber_cell', 'malkhana', 'fsl', 'court'] %}<option>{{ t }}</option>{% endfor %}</select></div>
+        <div class="field c3"><label for="uj">Jurisdiction</label><select class="select" id="uj" name="jurisdiction_id">{% for j in jurisdictions %}<option value="{{ j.jurisdiction_id }}">{{ j.district }}</option>{% endfor %}</select></div>
+        <div class="c6"><button class="btn btn-ghost w-100">Add unit</button></div></form>
+    </section>
+    <section class="panel">
+      <div class="panel-title"><h3>Jurisdictions</h3></div>
+      <ul class="rows">{% for j in jurisdictions %}<li class="small">{{ j.district }}, {{ j.state }}</li>{% endfor %}</ul>
+      <form class="grid-form mt-3" method="post" action="{{ url_for('admin.create_jurisdiction') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field c3"><label for="js">State</label><input class="input" id="js" name="state" required maxlength="60"></div>
+        <div class="field c3"><label for="jd">District</label><input class="input" id="jd" name="district" required maxlength="60"></div>
+        <div class="c6"><button class="btn btn-ghost w-100">Add jurisdiction</button></div></form>
+    </section>
+    <section class="panel" id="vehicles">
+      <div class="panel-title"><h3>Transport vehicles</h3></div>
+      <ul class="rows">{% for v in vehicles %}<li><span class="chip mono">{{ v.reg_no }}</span><span class="tiny muted">API key stored as SHA-256</span></li>{% else %}<li class="small muted">No vehicles yet.</li>{% endfor %}</ul>
+      <form class="grid-form mt-3" method="post" action="{{ url_for('admin.create_vehicle') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field c3"><label for="vr">Registration</label><input class="input mono" id="vr" name="reg_no" required maxlength="20" placeholder="KA-01-G-1234"></div>
+        <div class="field c3"><label for="vu">Unit</label><select class="select" id="vu" name="unit_id">{% for u in units %}<option value="{{ u.unit_id }}">{{ u.unit_name }}</option>{% endfor %}</select></div>
+        <div class="c6"><button class="btn btn-ghost w-100">Register &amp; issue API key</button></div></form>
+    </section>
+  </div>
+</div>
+{% endblock %}

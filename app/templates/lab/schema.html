@@ -1,0 +1,57 @@
+{% extends "lab/_module.html" %}
+{% block badges %}<span class="real">Read from information_schema</span>{% endblock %}
+{% block module %}
+<div x-data="schemaLab()" x-init="load()">
+  <template x-if="error"><div class="note note-bad" x-text="error"></div></template>
+  <div class="metrics mb-4" x-show="cat">
+    <div class="metric"><div class="n" x-text="cat ? Object.keys(cat.tables).length : ''"></div><div class="l">base tables</div></div>
+    <div class="metric"><div class="n" x-text="cat ? edges.length : ''"></div><div class="l">foreign keys (relationships)</div></div>
+    <div class="metric"><div class="n" x-text="cat ? cat.views.length : ''"></div><div class="l">views (the only thing the app may SELECT)</div></div>
+    <div class="metric"><div class="n amber" x-text="cat ? cat.routines.length : ''"></div><div class="l">procedures &amp; functions</div></div>
+  </div>
+  <div class="cols cols-main">
+    <div>
+      <div class="panel-title"><h3>Entity–relationship diagram</h3><span class="small muted">Click a table · showing key columns · <span class="mono" style="color:var(--amber-ink)">PK</span> <span class="mono" style="color:var(--teal-ink)">FK</span></span></div>
+      <div class="er-wrap">
+        <svg class="er" x-effect="$el.setAttribute('viewBox', '0 0 ' + W + ' ' + H)" :style="'min-width:' + Math.min(W, 1100) + 'px'" role="img" aria-label="ER diagram of the live schema"
+             x-html="svg" @click="pickEnt($event)" @keydown.enter="pickEnt($event)"></svg>
+      </div>
+      <p class="small muted mt-2">⚡ triggers · ✓ CHECK constraints. Crow's-foot ends: <b>N</b> on the referencing (foreign-key) side, <b>1</b> on the referenced side.</p>
+    </div>
+    <div class="sticky" style="top: 90px">
+      <template x-if="!t">
+        <div class="panel"><div class="panel-title"><h3>How to read it</h3></div>
+          <p class="small">Each box is a relation; each line is a FOREIGN KEY. Highlights to look for:</p>
+          <ul class="small mb-0">
+            <li><span class="mono">evidence.parent_evidence_id → evidence</span> — a <em>recursive</em> relationship (derived items).</li>
+            <li><span class="mono">UNIQUE(case_id, item_no)</span> on evidence — the composite candidate key from the normalisation worked example.</li>
+            <li><span class="mono">custody_record</span> — weak-entity style history of each item; one open row enforced by a generated column + UNIQUE.</li>
+            <li><span class="mono">case_assignment</span> — the M:N relationship between officers and cases.</li>
+          </ul></div>
+      </template>
+      <template x-if="t">
+        <div class="panel raised">
+          <div class="panel-title"><h3 class="mono" style="text-transform:none" x-text="sel"></h3><button class="btn btn-quiet btn-sm" @click="sel=null">Close</button></div>
+          <table class="table fdtable"><tbody>
+            <template x-for="c in t.columns" :key="c.name"><tr><td :class="t.pk.includes(c.name) ? 'text-amber' : ''" x-text="c.name"></td><td class="muted" x-text="c.type + (c.null ? '' : ' NOT NULL')"></td></tr></template>
+          </tbody></table>
+          <div class="small mt-3"><b>Primary key</b> <span class="mono" x-text="'(' + t.pk.join(', ') + ')'"></span></div>
+          <div class="small mt-2" x-show="Object.keys(t.unique).length"><b>Candidate keys (UNIQUE)</b>
+            <template x-for="(cols, n) in t.unique" :key="n"><div class="mono" x-text="n + ' (' + cols.join(', ') + ')'"></div></template></div>
+          <div class="small mt-2" x-show="t.fks.length"><b>Foreign keys</b>
+            <template x-for="f in t.fks" :key="f.name"><div class="mono" x-text="f.columns.join(',') + ' → ' + f.ref_table + '(' + f.ref_columns.join(',') + ')'"></div></template></div>
+          <div class="small mt-2" x-show="refBy().length"><b>Referenced by</b><template x-for="x in refBy()" :key="x"><div class="mono" x-text="x"></div></template></div>
+          <div class="small mt-2" x-show="t.checks.length"><b>CHECK constraints</b>
+            <template x-for="c in t.checks" :key="c.name"><div><span class="mono" x-text="c.name"></span><div class="mono muted" style="font-size:.7rem; word-break:break-all" x-text="c.clause.replace(/_utf8mb4\\'/g, '\'').replace(/\\'/g, '\'')"></div></div></template></div>
+          <div class="small mt-2"><b>Indexes</b><template x-for="(ix, n) in t.indexes" :key="n"><div class="mono" x-text="n + ' (' + ix.columns.join(', ') + ')' + (ix.unique ? ' UNIQUE' : '')"></div></template></div>
+          <div class="small mt-2" x-show="t.triggers.length"><b>Triggers</b><template x-for="g in t.triggers" :key="g.name"><div class="mono" x-text="g.timing + ' ' + g.event + ' · ' + g.name"></div></template></div>
+        </div>
+      </template>
+      <div class="panel mt-3" x-show="cat">
+        <div class="panel-title"><h3>Views</h3><input class="input" style="height:30px; max-width:150px" placeholder="filter" x-model="filter" aria-label="Filter views"></div>
+        <div class="d-flex flex-wrap gap-1"><template x-for="v in viewList" :key="v"><span class="pill pill-muted mono" style="text-transform:none" x-text="v"></span></template></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

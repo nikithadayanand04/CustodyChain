@@ -1,0 +1,55 @@
+{% extends "lab/_module.html" %}
+{% block badges %}<span class="real sim">Theory engine · pure Python</span>{% endblock %}
+{% block module %}
+<div x-data='schedLab({{ examples|tojson }})' x-init="run()">
+  <div class="seg mb-3"><template x-for="(e, j) in ex" :key="j"><button :class="{on: text === e[1]}" @click="load(j)" x-text="e[0]"></button></template></div>
+  <div class="lab-bar">
+    <div class="field" style="flex: 1"><label for="sc">Schedule — <span class="mono">r1(A)</span> read, <span class="mono">w2(B)</span> write, <span class="mono">c1</span> commit, <span class="mono">a2</span> abort</label>
+      <input id="sc" class="input mono" x-model="text" @keydown.enter="run()"></div>
+    <button class="btn btn-primary" @click="run()" :disabled="busy" x-text="busy ? 'Analysing…' : 'Analyse'"></button>
+  </div>
+  <template x-if="error"><div class="note note-bad mb-3" x-text="error"></div></template>
+  <template x-if="r">
+    <div class="stack" style="gap: 28px">
+      <div class="concept">
+        <div :class="r.serializable ? 'lit' : 'bad'"><b x-text="r.serializable ? 'Yes' : 'No'"></b><p>Conflict-serializable<span x-text="r.serial_order ? ' — equivalent to ' + r.serial_order.map(t => 'T' + t).join(' → ') : ''"></span></p></div>
+        <div :class="r.recovery.recoverable ? 'lit' : 'bad'"><b x-text="r.recovery.recoverable ? 'Yes' : 'No'"></b><p>Recoverable — every reader commits after the writer it read from.</p></div>
+        <div :class="r.recovery.cascadeless ? 'lit' : 'bad'"><b x-text="r.recovery.cascadeless ? 'Yes' : 'No'"></b><p>Cascadeless (ACA) — reads only committed data.</p></div>
+        <div :class="r.twopl.aborted.length ? 'bad' : 'lit'"><b x-text="r.twopl.aborted.length ? 'Deadlock' : 'Runs'"></b><p>Under strict 2PL<span x-show="r.twopl.aborted.length" x-text="' — T' + r.twopl.aborted.join(', T') + ' aborted'"></span>.</p></div>
+      </div>
+      <div class="cols cols-2">
+        <div>
+          <div class="section-head"><span class="num">1</span><h2>Schedule</h2><span class="aside">conflicting operations highlighted</span></div>
+          <div class="ops">
+            <div class="r" :style="'grid-template-columns: 44px repeat(' + r.transactions.length + ', minmax(0,1fr))'"><div>#</div><template x-for="t in r.transactions" :key="t"><div x-text="'T' + t"></div></template></div>
+            <template x-for="op in r.ops" :key="op.i">
+              <div class="r" :style="'grid-template-columns: 44px repeat(' + r.transactions.length + ', minmax(0,1fr))'"><div x-text="op.i + 1"></div>
+                <template x-for="t in r.transactions" :key="t"><div :class="op.t === t ? opClass(op) + (conflictOp(op) ? ' hl' : '') : ''" x-text="cell(op, t)"></div></template></div>
+            </template>
+          </div>
+        </div>
+        <div>
+          <div class="section-head"><span class="num">2</span><h2>Precedence graph</h2><span class="aside" x-text="r.cycle ? 'cycle: ' + r.cycle.map(t => 'T' + t).join(' → ') : 'acyclic'"></span></div>
+          <svg class="graph" viewBox="0 0 320 260" style="width:100%; max-width:420px" role="img" aria-label="Precedence graph" x-html="graphSvg"></svg>
+          <div class="table-wrap mt-2" x-show="r.conflicts.length">
+            <table class="table fdtable"><thead><tr><th>First</th><th>Then</th><th>Type</th><th>Edge</th></tr></thead>
+              <tbody><template x-for="(c, j) in r.conflicts" :key="j"><tr><td x-text="c.first"></td><td x-text="c.second"></td><td x-text="c.type"></td><td x-text="c.edge"></td></tr></template></tbody></table></div>
+          <p class="small muted" x-show="!r.conflicts.length">No conflicting pairs — any order is equivalent.</p>
+        </div>
+      </div>
+      <div class="cols cols-2">
+        <div>
+          <div class="section-head"><span class="num">3</span><h2>Reads-from &amp; recoverability</h2></div>
+          <template x-for="(f, j) in r.recovery.reads_from" :key="j"><div class="note small mb-2" :class="f.committed_before ? 'note-ok' : 'note-warn'"><div><span class="mono" x-text="'T' + f.reader + ' reads ' + f.item + ' written by T' + f.writer"></span> — <span x-text="f.committed_before ? 'after T' + f.writer + ' committed' : 'before T' + f.writer + ' committed (dirty read)'"></span></div></div></template>
+          <p class="small muted" x-show="!r.recovery.reads_from.length">No transaction reads another's write.</p>
+        </div>
+        <div>
+          <div class="section-head"><span class="num">4</span><h2>Strict two-phase locking</h2><span class="aside">S to read · X to write · released at commit</span></div>
+          <ol class="evlog"><template x-for="(e, j) in r.twopl.events" :key="j"><li :class="e.kind" x-text="e.text"></li></template></ol>
+          <p class="small muted mt-2">Module 07 shows the same lock-wait behaviour for real in InnoDB.</p>
+        </div>
+      </div>
+    </div>
+  </template>
+</div>
+{% endblock %}

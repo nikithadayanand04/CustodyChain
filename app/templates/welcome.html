@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Welcome{% endblock %}
+{% block body %}
+<div class="story" data-story>
+  <header class="story-top">
+    <span class="wordmark"><img src="{{ url_for('static', filename='img/mark.svg') }}" alt="">CUSTODYCHAIN</span>
+    <nav class="nav d-none d-md-flex" aria-label="Story chapters">
+      {% for n in ['Record', 'Chain', 'Custody', 'Verify'] %}<button type="button" data-goto="{{ loop.index0 }}">{{ n }}</button>{% endfor %}
+    </nav>
+    <a class="btn btn-primary btn-sm" href="{{ url_for('main.login') }}">Sign in →</a>
+  </header>
+
+  <section class="story-track" id="main">
+    <div class="story-stage">
+      <div class="beams" aria-hidden="true"></div>
+      <div class="ribbon" aria-hidden="true"></div>
+
+      {# The custody "device": each card is one stored procedure on the life of an item #}
+      <div class="device" aria-hidden="true"><div class="screen">
+        {% for title, code, k in [
+          ('Seize & register', 'saved in one transaction — all or nothing', 'var(--amber)'),
+          ('Fingerprint', 'files fingerprinted and stored encrypted', '#C9705C'),
+          ('Hand over under lock', 'only the current holder can hand it over', '#8E5C8F'),
+          ('Acknowledge receipt', 'the receiver confirms the seal is intact', '#5E7FA6'),
+          ('Ship to the ledger', 'every change copied to a history in MongoDB', '#4E9FA0'),
+          ('Verify', 'any hidden change is detected', 'var(--teal)') ] %}
+        <div class="dcard" style="--k: {{ k }}"><b>{{ title }}</b><code>{{ code }}</code><span class="ok">✓</span></div>
+        {% endfor %}
+      </div></div>
+
+      <article class="chapter">
+        <p class="eyebrow">Digital evidence · tamper-evident chain of custody</p>
+        <h1 class="display">Every hand-over recorded.<br><em>Every change detectable.</em></h1>
+        <p class="lede">A record of who held each seized phone, disk and file — and when — that cannot be quietly rewritten.</p>
+      </article>
+      <article class="chapter">
+        <p class="eyebrow">02 · The hash chain</p>
+        <h2 class="display">Each block carries the hash of <em>the one before.</em></h2>
+        <p class="lede">Every saved change is also copied into a history in MongoDB, where each entry is linked to the one before it. Change one old record, and the links stop matching.</p>
+        <div class="tags"><span>TRIGGERS</span><span>MONGODB</span><span>HASH LINKS</span></div>
+      </article>
+      <article class="chapter">
+        <p class="eyebrow">03 · Custody</p>
+        <h2 class="display">Seize. Fingerprint. <em>Hand over under lock.</em></h2>
+        <p class="lede">Registration is one atomic transaction. A transfer locks the row, so two officers can never hold the same item. The application sees only views and stored procedures — never a table.</p>
+        <div class="tags"><span>TRANSACTIONS</span><span>ROW LOCKS</span><span>KEYS &amp; CONSTRAINTS</span><span>ROLES</span></div>
+      </article>
+      <article class="chapter">
+        <p class="eyebrow">04 · Verify</p>
+        <h2 class="display">Prove it, <em>in one click.</em></h2>
+        <p class="lede">One click re-checks everything: the history links, each record, each stored file and each chain of custody. If anything was changed, it shows exactly where.</p>
+        <div class="d-flex gap-3 mt-4 flex-wrap"><a class="btn btn-primary btn-lg" href="{{ url_for('main.login') }}">Enter the workspace →</a></div>
+      </article>
+
+      <div class="story-progress" aria-hidden="true">
+        <span class="num">01</span><span class="lbl">RECORD</span><span class="bar"><i></i></span><span class="scroll-hint">SCROLL ↓</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="story-end">
+    <div>
+      <p class="eyebrow">CustodyChain</p>
+      <h2 class="display">The database is <em>the witness.</em></h2>
+      {% if stats %}
+      <div class="d-flex justify-content-center gap-5 flex-wrap mt-4">
+        {% for n, l in [(stats.tables, 'tables'), (stats.views, 'views'), (stats.routines, 'procedures & functions'), (stats.triggers, 'triggers')] %}
+        <div><div class="serif" style="font-size: 3rem; line-height: 1">{{ n }}</div><div class="small muted">{{ l }}</div></div>{% endfor %}
+      </div>
+      <p class="small muted mt-2">counted from the live schema catalogue</p>
+      {% endif %}
+      <div class="concepts"><span>ER MODEL</span><span>NORMALIZATION</span><span>ACID</span><span>CONCURRENCY</span><span>SQL QUERIES</span><span>VIEWS &amp; TRIGGERS</span><span>ROLES &amp; GRANTS</span><span>MONGODB REPLICA SET</span></div>
+      <div class="mt-5"><a class="btn btn-primary btn-lg" href="{{ url_for('main.login') }}">Enter the workspace →</a></div>
+      <footer>RVCE · CD252IA DATABASE MANAGEMENT SYSTEMS · EXPERIENTIAL LEARNING PROTOTYPE</footer>
+    </div>
+  </section>
+</div>
+{% endblock %}

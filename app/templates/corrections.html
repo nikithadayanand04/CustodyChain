@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "macros.html" import empty, pill %}
+{% block title %}Approvals & Corrections{% endblock %}
+{% block content %}
+<section class="hero">
+  <div><p class="eyebrow">Approvals &amp; corrections · maker–checker</p><h1 class="display">Nothing is <em>overwritten.</em></h1>
+    <p class="lede">Saved records are never edited. If something was entered wrongly, an officer asks for a correction and a <b>different</b> officer (the case lead) approves it. Nobody can approve their own request.</p></div>
+  <ol class="checks small" style="max-width: 360px">
+    <li><span class="d">1</span><span>A team member requests a correction, with a reason.</span></li>
+    <li><span class="d">2</span><span>The case lead approves or rejects it.</span></li>
+    <li><span class="d">3</span><span>The original stays; approved values are shown on top and in every export.</span></li>
+  </ol>
+</section>
+<nav class="tabs" aria-label="Correction status">
+  {% for k, l in [('PENDING', 'Pending'), ('APPROVED', 'Approved'), ('REJECTED', 'Rejected'), ('MINE', 'My requests')] %}
+  <a class="{{ 'on' if tab == k }}" href="{{ url_for('corrections.inbox', tab=k) }}" {% if tab == k %}aria-current="page"{% endif %}>{{ l }}<span class="badge">{{ counts.get(k, 0) }}</span></a>
+  {% endfor %}
+</nav>
+{% if rows %}
+<div class="stack">
+{% for c in rows %}
+  <article class="panel{{ ' raised' if c.can_decide }}" {% if c.can_decide %}style="border-color: var(--amber)"{% endif %}>
+    <div class="d-flex justify-content-between gap-3 flex-wrap align-items-start">
+      <div class="min-w-0">
+        <p class="eyebrow mb-1">{{ c.fir_no }} · correction #{{ c.correction_id }}</p>
+        <div class="fw-semibold">{{ c.target_table.replace('_', ' ')|capitalize }} #{{ c.target_id }} · <span class="mono small">{{ c.field_name }}</span>
+          {% if c.evidence_id %}<a class="small ms-2" href="{{ url_for('evidence.detail', evidence_id=c.evidence_id) }}">{{ c.evidence_id|evid }}</a>{% endif %}</div>
+      </div>
+      {{ pill(c.status) }}
+    </div>
+    <div class="diff mt-3"><div class="was"><span class="label d-block mb-1">recorded</span>{{ c.old_value or '∅' }}</div><div class="arrow">→</div><div class="now"><span class="label d-block mb-1">proposed</span>{{ c.new_value }}</div></div>
+    <p class="small mt-3 mb-0">“{{ c.reason }}”</p>
+    <p class="tiny muted mb-0">Requested by {{ c.requested_by_name }} · {{ c.created_at|dt }}{% if c.approved_by_name %} · decided by {{ c.approved_by_name }} · {{ c.decided_at|dt }}{% endif %}</p>
+    {% if c.can_decide %}
+    <form class="d-flex gap-2 mt-3" method="post" action="{{ url_for('corrections.decide', correction_id=c.correction_id) }}" data-confirm="Record this decision? It is permanent — corrections are append-only.">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-teal btn-sm" name="decision" value="approve">Approve</button>
+      <button class="btn btn-danger btn-sm" name="decision" value="reject">Reject</button>
+    </form>
+    {% elif c.status == 'PENDING' and c.requested_by == current_user.officer_id %}<p class="tiny amber mt-2 mb-0">Waiting for the case lead — you cannot approve your own request.</p>{% endif %}
+  </article>
+{% endfor %}
+</div>
+{% else %}
+{{ empty({'PENDING': 'Nothing pending', 'APPROVED': 'No approved corrections', 'REJECTED': 'No rejected corrections', 'MINE': 'You have not requested any corrections'}[tab],
+         'Request a correction from an evidence dossier when a recorded value is wrong.', 'shield') }}
+{% endif %}
+{% endblock %}

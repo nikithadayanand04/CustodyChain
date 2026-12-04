@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Evidence Vault{% endblock %}
+{% block content %}
+<section class="hero">
+  <div><p class="eyebrow">Evidence Vault</p><h1 class="display">Every item, <em>sealed.</em></h1>
+    <p class="lede">Every evidence item you can see. Digital files are stored encrypted; physical items are tracked by their seal number. Use the filters to narrow the list.</p></div>
+  <div class="d-flex flex-column gap-2 align-items-start">
+    {% if current_user.role == 'IO' %}<a class="btn btn-primary" href="{{ url_for('evidence.seizure_wizard') }}"><svg><use href="#i-register"/></svg> Register evidence</a>{% endif %}
+  </div>
+</section>
+
+<form id="vault-filters" class="filters" hx-get="{{ url_for('vault.index') }}" hx-target="#vault-items" hx-push-url="true"
+      hx-trigger="change, keyup changed delay:300ms from:input[name=q]" hx-indicator="#vault-items">
+  <input type="hidden" name="view" value="{{ view }}" id="vault-view">
+  <div class="field grow"><label for="vq">Keyword or evidence ID</label><input class="input" id="vq" name="q" value="{{ f.q or '' }}" placeholder="EV-0012, hash prefix, file name, seal…"></div>
+  <div class="field"><label for="vcase">Investigation</label><select class="select" id="vcase" name="case"><option value="">All</option>
+    {% for c in cases %}<option value="{{ c.case_id }}" {{ 'selected' if f.case == c.case_id }}>{{ c.fir_no }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="vtype">Type</label><select class="select" id="vtype" name="type"><option value="">All</option>
+    {% for t in types %}<option value="{{ t }}" {{ 'selected' if f.type == t }}>{{ TYPE_LABEL.get(t, t) }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="vholder">Custodian</label><select class="select" id="vholder" name="holder"><option value="">Anyone</option>
+    {% for h in holders %}<option value="{{ h.officer_id }}" {{ 'selected' if f.holder == h.officer_id }}>{{ h.full_name }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="vint">Integrity</label><select class="select" id="vint" name="integrity"><option value="">Any</option>
+    {% for k, l in integrity.items() %}<option value="{{ k }}" {{ 'selected' if f.integrity == k }}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="vstatus">Status</label><select class="select" id="vstatus" name="status"><option value="">Any</option>
+    {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if f.status == s }}>{{ s.replace('_', ' ')|title }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="vfrom">Seized from</label><input class="input" type="date" id="vfrom" name="from" value="{{ f['from'] or '' }}"></div>
+  <div class="field"><label for="vto">to</label><input class="input" type="date" id="vto" name="to" value="{{ f.to or '' }}"></div>
+  <div class="field"><label>View</label>
+    <div class="seg" role="group" aria-label="View">
+      {% for v, l in [('spotlight', 'Spotlight'), ('gallery', 'Gallery'), ('list', 'List'), ('detailed', 'Detailed')] %}
+      <button type="button" class="{{ 'on' if view == v }}" aria-pressed="{{ 'true' if view == v else 'false' }}"
+        onclick="document.getElementById('vault-view').value='{{ v }}'; this.parentNode.querySelectorAll('button').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed','false')}); this.classList.add('on'); this.setAttribute('aria-pressed','true'); htmx.trigger('#vault-filters','change')">{{ l }}</button>
+      {% endfor %}
+    </div></div>
+</form>
+<div id="vault-items">{% include "partials/vault_items.html" %}</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- CustodyChain emblem: a shield whose ridges form a fingerprint, closed by a chain link -->
+  <rect width="64" height="64" rx="14" fill="#11151A"/>
+  <path d="M32 7l20 7.5V30c0 12-8.4 20.6-20 26-11.6-5.4-20-14-20-26V14.5z" fill="none" stroke="#D6AD58" stroke-width="2.6" stroke-linejoin="round"/>
+  <g fill="none" stroke="#EEECE5" stroke-width="2" stroke-linecap="round">
+    <path d="M23 25a10 10 0 0 1 18 0"/>
+    <path d="M20.5 31a12 12 0 0 1 23 0"/>
+    <path d="M26 36c0-4 2.7-6.5 6-6.5s6 2.5 6 6.5"/>
+  </g>
+  <rect x="26.5" y="38.5" width="11" height="8" rx="4" fill="none" stroke="#54BDA8" stroke-width="2.4"/>
+</svg>

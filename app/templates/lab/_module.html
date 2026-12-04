@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ m[2] }} · DBMS Laboratory{% endblock %}
+{% block crumb %}<a href="{{ url_for('lab.index') }}">DBMS Laboratory</a> · <b>{{ m[1] }} {{ m[2] }}</b>{% endblock %}
+{% block content %}
+<section class="hero lab-hero">
+  <div>
+    <p class="eyebrow"><a href="{{ url_for('lab.index') }}">DBMS Laboratory</a> · Module {{ m[1] }} · {{ m[4] }}</p>
+    <h1 class="display"><span class="lab-no">{{ m[1] }}</span> {{ m[2] }}</h1>
+    <p class="lede">{% block lede %}{{ m[3] }}{% endblock %}</p>
+  </div>
+  <div class="lab-badges">{% block badges %}<span class="real">Live database</span>{% endblock %}</div>
+</section>
+{% block module %}{% endblock %}
+<nav class="lab-pager" aria-label="Laboratory modules">
+  {% if prev %}<a href="{{ url_for('lab.module', slug=prev[0]) }}"><span class="small muted">← {{ prev[1] }}</span><span class="serif">{{ prev[2] }}</span></a>{% else %}<span></span>{% endif %}
+  <a class="mid small" href="{{ url_for('lab.index') }}">All modules</a>
+  {% if next %}<a class="nx" href="{{ url_for('lab.module', slug=next[0]) }}"><span class="small muted">{{ next[1] }} →</span><span class="serif">{{ next[2] }}</span></a>{% else %}<span></span>{% endif %}
+</nav>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/lab.js') }}"></script>{% endblock %}

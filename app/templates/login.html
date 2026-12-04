@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block body %}
+<div class="login">
+  <section class="login-art">
+    <a class="wordmark" href="{{ url_for('main.welcome') }}"><img src="{{ url_for('static', filename='img/mark.svg') }}" alt="">CUSTODYCHAIN</a>
+    <div style="position: relative; z-index: 2; margin: 48px 0">
+      <p class="eyebrow">Tamper-evident chain of custody</p>
+      <h1 class="display" style="font-size: clamp(2.6rem, 5vw, 4.6rem)">Every hand-over recorded.<br><em>Every change detectable.</em></h1>
+      <div class="claims">
+        <div><svg><use href="#i-chain"/></svg><span>Each seized item has exactly one current holder — enforced by a UNIQUE index, not by the application.</span></div>
+        <div><svg><use href="#i-fingerprint"/></svg><span>Digital files are fingerprinted with SHA-256, encrypted, and opened only with 3 of 5 key shares.</span></div>
+        <div><svg><use href="#i-shield"/></svg><span>Every committed change is copied into a hash-chained MongoDB ledger, anchored outside both databases.</span></div>
+      </div>
+    </div>
+    {# decorative: the fingerprint of SHA-256("CustodyChain") drawn by the same function used for evidence #}
+    {{ '5c61b4752d68d6dfe04800e0febb63592e21f0e81862c9717a61cc5726fbc409'|glyph(460, 'glyph glyph-hero draw') }}
+    <p class="tiny muted mb-0" style="position: relative; z-index: 2">RVCE · CD252IA Database Management Systems · Experiential Learning prototype</p>
+  </section>
+  <section class="login-form">
+    <div class="login-card">
+      <p class="eyebrow mb-1">Officer sign-in</p>
+      <h2 class="title" style="font-size: 2.6rem">Welcome back.</h2>
+      <p class="muted small mt-1 mb-4">Use your badge number and the password issued by your unit.</p>
+      {% if error %}<div class="note note-bad mb-3 shake" role="alert"><span>{{ error }}</span></div>{% endif %}
+      <form method="post" novalidate x-data="{ busy: false, show: false }" @submit="busy = true" class="stack" style="gap: 14px">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field"><label for="badge">Badge number</label><input class="input mono" id="badge" name="badge" value="{{ badge }}" placeholder="e.g. KA-CEN-1042" autocomplete="username" autocapitalize="characters" required {{ "" if badge else "autofocus" }}></div>
+        <div class="field"><label for="password">Password</label>
+          <div class="position-relative"><input class="input" id="password" name="password" :type="show ? 'text' : 'password'" type="password" autocomplete="current-password" required {{ "autofocus" if badge else "" }} style="padding-right: 64px">
+            <button type="button" class="btn btn-quiet btn-sm position-absolute end-0 top-50 translate-middle-y" @click="show = !show" x-text="show ? 'Hide' : 'Show'" :aria-label="show ? 'Hide password' : 'Show password'"></button></div></div>
+        <button class="btn btn-primary btn-lg w-100" :disabled="busy" x-text="busy ? 'Signing in…' : 'Sign in'">Sign in</button>
+      </form>
+      <p class="tiny muted mt-4 mb-0">Five wrong passwords lock the account for 15 minutes. Sessions end after 15 minutes idle. Every sign-in is logged.</p>
+      <p class="small mt-3 mb-0"><a href="{{ url_for('guide.index') }}">Demo accounts for each role →</a></p>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "macros.html" import hash, empty %}
+{% block title %}Verify integrity{% endblock %}
+{% block content %}
+<section class="hero">
+  <div><p class="eyebrow">Integrity verification · tamper-evident</p><h1 class="display">Trust, <em>but recompute.</em></h1>
+    <p class="lede">Five checks that prove nothing was changed behind the website's back: the ledger links, the outside anchor, each MySQL row, each stored file, and each custody chain.</p></div>
+</section>
+<div class="cols cols-main" x-data="verifier({{ preselect or 'null' }})">
+  <div class="stack">
+    <div class="d-flex gap-2 flex-wrap align-items-end">
+      <div class="field grow" style="min-width: 240px"><label for="vitem">What to verify</label>
+        <select class="select" id="vitem" x-model="target">
+          {% if current_user.role != 'COURT' %}<option value="">Whole system — every row and every file</option>{% endif %}
+          {% for i in items %}<option value="{{ i.evidence_id }}">{{ i.evidence_id|evid }} · {{ i.description[:60] }} ({{ i.fir_no }})</option>{% endfor %}
+        </select></div>
+      <button class="btn btn-primary" @click="run()" :disabled="running" {{ 'disabled' if current_user.role == 'COURT' and not items }}><svg><use href="#i-shield"/></svg> <span x-text="running ? 'Verifying…' : 'Run verification'"></span></button>
+    </div>
+    <template x-if="report && finished"><div class="verdict" :class="report.ok ? 'ok' : 'bad'" role="status">
+      <div><div x-text="report.ok ? 'All checks passed — the records match the ledger and its external anchor.' : 'Tampering detected — see the failing check below.'"></div>
+        <div class="small fw-normal" x-text="'Checked ' + report.checked_at + (report.head ? ' · ledger head block ' + report.head.seq : '')"></div></div></div></template>
+    <ol class="checks">
+      <template x-for="(s, i) in steps" :key="i">
+        <li :class="s.state"><span class="d" x-text="s.state === 'pass' ? '✓' : (s.state === 'fail' ? '!' : i + 1)"></span>
+          <div class="min-w-0"><div class="small fw-semibold" x-text="s.name"></div><div class="tiny muted" x-text="s.detail || 'Waiting…'"></div>
+            <template x-for="n in (s.notes || [])"><div class="tiny muted" x-text="'· ' + n"></div></template>
+            <template x-if="s.state === 'fail'"><div>
+              <template x-for="f in s.failures.slice(0, 5)"><div class="mt-2">
+                <div class="small fw-semibold red" x-text="f.message"></div>
+                <div class="tiny muted mono" x-text="[f.table, f.pk && ('row ' + f.pk), f.field && ('field ' + f.field), f.seq && ('ledger block ' + f.seq)].filter(Boolean).join(' · ')"></div>
+                <div class="diff mt-1"><div class="now"><span class="label d-block">ledger / anchor says</span><span class="mono small" x-text="fmt(f.expected)"></span></div><div class="arrow">≠</div><div class="was"><span class="label d-block">found</span><span class="mono small" x-text="fmt(f.found)"></span></div></div>
+              </div></template>
+              <div class="tiny muted mt-1" x-show="s.failures.length > 5" x-text="'+ ' + (s.failures.length - 5) + ' more'"></div></div></template>
+          </div></li>
+      </template>
+    </ol>
+  </div>
+  <div class="stack">
+    <section class="panel">
+      <div class="panel-title"><h3>Ledger blocks</h3><span class="small muted" x-text="blocks.length ? blocks.length + ' shown' : ''"></span></div>
+      <div class="blocks" aria-label="Ledger blocks, lit as they are verified">
+        <template x-for="b in blocks" :key="b.seq"><span class="blk" :class="{ lit: b.lit, bad: b.bad }" :title="'block ' + b.seq + ' · ' + b.table + ' ' + b.pk + '\n' + b.hash" x-text="b.seq"></span></template></div>
+      <p class="small muted mt-3 mb-0" x-show="!blocks.length">Each block is one saved change, linked to the block before it. Changing any old block breaks every link after it, so tampering shows up.</p>
+    </section>
+    <section class="panel">
+      <div class="panel-title"><h3>External anchor</h3></div>
+      {% if anchor %}<dl class="dl small"><dt>Block</dt><dd class="mono">{{ anchor.seq }}</dd><dt>Head hash</dt><dd>{{ hash(anchor.head_hash, True) }}</dd><dt>Written</dt><dd>{{ anchor.ts|dt }}</dd></dl>
+      <p class="tiny muted mt-3 mb-0">Kept outside both databases and printed on every court certificate — so even a consistent rewrite of the whole ledger is caught.</p>
+      {% else %}{{ empty('No anchor yet', 'Start the ledger worker — it anchors after every batch.', 'shield') }}{% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+window.verifier = function (pre) {
+  var NAMES = ["Ledger hash chain is internally consistent", "Ledger matches the external anchors", "MySQL rows match their latest ledger snapshot", "Encrypted files match their recorded hashes", "Custody chain is continuous"];
+  return {
+    target: pre ? String(pre) : "", running: false, finished: false, report: null, blocks: [],
+    steps: NAMES.map(function (n) { return { name: n, state: "", detail: "", failures: [], notes: [] }; }),
+    fmt: function (v) { return v == null ? "∅" : (typeof v === "object" ? JSON.stringify(v) : String(v)); },
+    run: function () {
+      var self = this; this.running = true; this.finished = false; this.report = null; this.blocks = [];
+      this.steps.forEach(function (s) { s.state = ""; s.detail = ""; s.failures = []; s.notes = []; });
+      this.steps[0].state = "run";
+      CC.json("/api/verify" + (this.target ? "/" + this.target : "")).then(function (r) {
+        if (!r.steps) { self.running = false; self.steps[0].state = ""; CC.toast(r.error || "Verification could not run.", "danger"); return; }
+        self.report = r; self.steps = r.steps.map(function (s) { return Object.assign({ state: "" }, s); });
+        self.blocks = (r.blocks || []).map(function (b) { return Object.assign({ lit: false, bad: false }, b); });
+        var i = 0, lightNext = function () {
+          if (i < self.blocks.length) { var b = self.blocks[i++]; b.lit = b.ok !== false; b.bad = b.ok === false; setTimeout(lightNext, Math.max(12, 600 / self.blocks.length)); return; }
+          var k = 0, stepNext = function () {
+            if (k < self.steps.length) { self.steps[k].state = "run"; var s = self.steps[k++]; setTimeout(function () { s.state = s.ok ? "pass" : "fail"; stepNext(); }, 260); return; }
+            self.running = false; self.finished = true;
+          };
+          stepNext();
+        };
+        lightNext();
+      });
+    }
+  };
+};
+</script>
+{% endblock %}

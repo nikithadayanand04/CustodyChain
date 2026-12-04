@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}DBMS Laboratory{% endblock %}
+{% block content %}
+{% set icons = {
+  'acid': '<rect x="14" y="20" width="72" height="12" rx="3"/><rect x="14" y="38" width="72" height="12" rx="3"/><rect x="14" y="56" width="72" height="12" rx="3"/><path d="M92 26v36l-8-6"/>',
+  'schema': '<rect x="8" y="14" width="34" height="26" rx="3"/><rect x="58" y="14" width="34" height="26" rx="3"/><rect x="33" y="56" width="34" height="26" rx="3"/><path d="M42 27h16M25 40l16 16M75 40L59 56"/>',
+  'queries': '<path d="M18 22h30M33 22v52M60 30l24 22-24 22"/><circle cx="76" cy="26" r="6"/>',
+  'normalization': '<rect x="10" y="12" width="80" height="22" rx="3"/><path d="M50 34v12M28 46h44M28 46v8M72 46v8"/><rect x="10" y="56" width="36" height="20" rx="3"/><rect x="54" y="56" width="36" height="20" rx="3"/>',
+  'indexing': '<circle cx="50" cy="18" r="8"/><circle cx="26" cy="50" r="8"/><circle cx="74" cy="50" r="8"/><circle cx="14" cy="80" r="5"/><circle cx="38" cy="80" r="5"/><path d="M45 24L31 44M55 24l14 20M22 57l-6 18M30 57l6 18"/>',
+  'schedules': '<circle cx="22" cy="24" r="10"/><circle cx="78" cy="24" r="10"/><circle cx="50" cy="72" r="10"/><path d="M32 24h36M73 33L56 63M44 63L27 33"/>',
+  'concurrency': '<rect x="34" y="40" width="32" height="30" rx="4"/><path d="M40 40V30a10 10 0 0 1 20 0v10"/><path d="M8 30h18M8 56h18M74 30h18M74 56h18"/>',
+  'nosql': '<path d="M50 10c14 18 18 34 0 74-18-40-14-56 0-74z"/><path d="M50 30v54"/>',
+  'audit': '<rect x="8" y="34" width="22" height="22" rx="3"/><rect x="39" y="34" width="22" height="22" rx="3"/><rect x="70" y="34" width="22" height="22" rx="3"/><path d="M30 45h9M61 45h9"/>',
+  'security': '<path d="M50 10l32 12v22c0 20-14 34-32 42-18-8-32-22-32-42V22z"/><path d="M36 48l10 10 18-20"/>'} %}
+<section class="hero">
+  <div><p class="eyebrow">DBMS Laboratory · CD252IA Units I–V</p><h1 class="display">The database, <em>on the bench.</em></h1>
+    <p class="lede">Seven short experiments, one for each main topic of the course. Each one runs on our real MySQL and MongoDB databases. Anything an experiment saves goes into a practice case (<span class="mono">LAB-0000</span>), never into real cases.</p></div>
+</section>
+
+<section class="shelf-room" data-shelf aria-label="Laboratory modules shelf">
+  <div class="window" aria-hidden="true"></div><div class="dust" aria-hidden="true"></div>
+  <div class="shelf-head">
+    <div class="shelf-pills" role="group" aria-label="Filter modules">
+      {% for k, l in groups %}<button type="button" data-filter="{{ k }}" class="{{ 'on' if k == 'all' }}" aria-pressed="{{ 'true' if k == 'all' else 'false' }}">{{ l }}</button>{% endfor %}
+    </div>
+    <div class="shelf-title">The <em>Laboratory</em> Shelf</div>
+    <div class="shelf-sub">Pick a module · drag, swipe or use ← → · Enter opens it</div>
+  </div>
+  <div class="shelf" role="listbox" aria-label="Modules">
+    {% for slug, num, title, text, unit in modules %}{% set g, bc, ink, h = shelf[slug] %}
+    <div class="book" role="option" data-slug="{{ slug }}" data-no="{{ num }}" data-title="{{ title }}" data-text="{{ text }}" data-unit="{{ unit }}"
+         data-group="{{ g }}" data-href="{{ url_for('lab.module', slug=slug) }}" aria-label="Module {{ num }}: {{ title }}"
+         style="--bc: {{ bc }}; --ink: {{ ink }}; --h: {{ h }}px; --t: 54px; --w: 230px">
+      <div class="sp"><span class="no">{{ num }}</span><span class="t">{{ title }}</span><span class="pub">CC<br>LAB</span></div>
+      <div class="cv"><span class="pub">MODULE {{ num }} · {{ unit|upper }}</span><h4 class="mt-2">{{ title }}</h4><span class="by">CustodyChain DBMS Laboratory</span>
+        <svg viewBox="0 0 100 92" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ icons[slug]|safe }}</svg>
+        <span class="pub">LIVE · MYSQL 8 · MONGODB</span></div>
+      <div class="bk"></div><div class="tp"></div>
+    </div>
+    {% endfor %}
+    <div class="plank" aria-hidden="true"></div>
+  </div>
+  <div class="shelf-arrows" aria-hidden="true"><button type="button" data-step="-1" tabindex="-1">‹</button><button type="button" data-step="1" tabindex="-1">›</button></div>
+  <div class="shelf-foot">
+    <div class="cap"><span class="badge-no">01</span><div class="min-w-0"><small class="cap-k">Module</small><span class="cap-t">—</span><p class="cap-p"></p></div></div>
+    <a class="open" href="#">Open module · <b>Unit</b> →</a>
+  </div>
+</section>
+
+<div class="section-head"><span class="num">≡</span><h2>All modules</h2><span class="aside">the same ten, as a list</span></div>
+<div class="lab-index">
+  {% for slug, num, title, text, unit in modules %}
+  <a class="lab-mod" href="{{ url_for('lab.module', slug=slug) }}" style="--d: {{ loop.index0 * 0.05 }}s">
+    <span class="no">{{ num }}</span><div><h3>{{ title }}</h3><p>{{ text }}</p><span class="unit">{{ unit|upper }} · OPEN MODULE →</span></div>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

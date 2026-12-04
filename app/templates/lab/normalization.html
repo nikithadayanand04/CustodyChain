@@ -1,0 +1,54 @@
+{% extends "lab/_module.html" %}
+{% block badges %}<span class="real sim">Calculated step by step</span>{% endblock %}
+{% block module %}
+<div x-data='Object.assign(normLab({{ examples[:1]|tojson }}), {onlyTransitive() { var r = this.r; if (!r) return []; return r.transitive.filter(function (t) { return !r.partial.some(function (p) { return t.fd.indexOf(p.lhs.join(", ") + " →") === 0; }); }); }})' x-init="run()" style="overflow-wrap: anywhere; min-width: 0">
+  <div class="note note-info mb-3"><div>
+    <b>Our example:</b> the old <i>paper seizure register</i> kept every detail in one big table — station, district, case, officer and item all in one row.
+    The same district or officer name is written again and again, which wastes space and lets mistakes creep in. Below we find why, and split it into clean tables.
+  </div></div>
+  <div class="cols cols-2">
+    <div class="field"><label for="na">Columns of the register</label><textarea id="na" class="textarea" style="min-height:92px" x-model="attrs"></textarea></div>
+    <div class="field"><label for="nf">Functional dependencies <span class="muted">— &ldquo;A → B&rdquo; means: if you know A, you know B</span></label><textarea id="nf" class="textarea" x-model="fds"></textarea></div>
+  </div>
+  <div class="lab-bar mt-3">
+    <button class="btn btn-primary" @click="run()" :disabled="busy" x-text="busy ? 'Checking…' : 'Check normal form'"></button>
+  </div>
+  <template x-if="error"><div class="note note-bad mb-3" x-text="error"></div></template>
+
+  <template x-if="r">
+    <div class="stack" style="gap: 28px">
+      <div>
+        <div class="section-head"><span class="num">1</span><h2>The key</h2><span class="aside">the columns that identify one row</span></div>
+        <template x-for="k in r.keys" :key="k"><div class="ra mb-2 mono" style="font-size:1rem" x-text="'{ ' + k + ' }'"></div></template>
+        <p class="small muted mb-0">One row of the register = one item of one case at one station.</p>
+      </div>
+
+      <div>
+        <div class="section-head"><span class="num">2</span><h2>Which normal form is it in?</h2></div>
+        <div class="nf mb-3"><template x-for="n in ['1NF','2NF','3NF']" :key="n"><span :class="level(n) ? 'yes' : 'no'" x-text="n"></span></template></div>
+        <div class="cols cols-2">
+          <div>
+            <div class="small mb-2"><b>Problem 1 — partial dependency (breaks 2NF):</b> a column depends on only <i>part</i> of the key.</div>
+            <template x-for="p in r.partial" :key="p.lhs.join()"><div class="note note-bad mb-2 small"><div><span class="mono" x-text="p.lhs.join(', ') + ' → ' + p.rhs.join(', ')"></span></div></div></template>
+            <div class="note note-ok small mb-2" x-show="!r.partial.length">None — it is in 2NF.</div>
+          </div>
+          <div>
+            <div class="small mb-2"><b>Problem 2 — transitive dependency (breaks 3NF):</b> a column depends on another non-key column.</div>
+            <template x-for="t in onlyTransitive()" :key="t.fd"><div class="note note-warn mb-2 small"><div><span class="mono" x-text="t.fd"></span></div></div></template>
+            <div class="note note-ok small mb-2" x-show="!onlyTransitive().length">None — it is in 3NF.</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-head"><span class="num">3</span><h2>The fix: split into smaller tables (3NF)</h2></div>
+        <div><template x-for="(rel, j) in r.synthesis.relations" :key="j">
+          <div class="reltable"><div class="h" x-text="'Table ' + (j + 1)"></div><template x-for="a in rel" :key="a"><div class="a" x-text="a"></div></template></div></template></div>
+        <div class="d-flex gap-2 flex-wrap mt-2">
+          <span class="pill" style="white-space: normal; height: auto; padding: 6px 12px; line-height: 1.3" :class="r.synthesis.lossless ? 'pill-ok' : 'pill-bad'" x-text="r.synthesis.lossless ? 'joining them back gives the original — no data lost' : 'data would be lost'"></span></div>
+        <div class="note note-info small mt-3"><div>These are the real tables in our MySQL database: <span class="mono">unit</span> (station → district), <span class="mono">jurisdiction</span> (district → state), <span class="mono">case_file</span>, <span class="mono">officer</span> (badge → name) and <span class="mono">evidence</span> — open module 02 to see them.</div></div>
+      </div>
+    </div>
+  </template>
+</div>
+{% endblock %}

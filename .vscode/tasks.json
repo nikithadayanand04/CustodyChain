@@ -1,0 +1,143 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "1. Start databases (MySQL + MongoDB)",
+      "type": "shell",
+      "command": "scripts/local_db.sh start && scripts/local_db.sh status",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "panel": "dedicated",
+        "reveal": "always"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "2. Start website (port 5050)",
+      "type": "shell",
+      "command": "for i in $(seq 1 20); do lsof -tiTCP:5050 -sTCP:LISTEN >/dev/null || break; echo 'waiting for port 5050\u2026'; sleep 1; done; ${workspaceFolder}/.venv/bin/python -m flask --app app:create_app run --port 5050 2>&1 | tee /tmp/custodychain-website.log",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "isBackground": true,
+      "presentation": {
+        "panel": "dedicated",
+        "reveal": "always"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "3. Start ledger worker",
+      "type": "shell",
+      "command": "${workspaceFolder}/.venv/bin/python worker/ledger_worker.py",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "isBackground": true,
+      "presentation": {
+        "panel": "dedicated",
+        "reveal": "always"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "4. Live ledger view (MySQL + MongoDB)",
+      "type": "shell",
+      "command": "sleep 4; ${workspaceFolder}/.venv/bin/python tools/show_db.py --watch",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "isBackground": true,
+      "presentation": {
+        "panel": "dedicated",
+        "reveal": "always"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Show databases & ledger (snapshot)",
+      "type": "shell",
+      "command": "${workspaceFolder}/.venv/bin/python tools/show_db.py",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "panel": "new",
+        "reveal": "always"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "START DEMO (everything)",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "1. Start databases (MySQL + MongoDB)",
+        "Start website + worker"
+      ],
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "runOptions": {
+        "runOn": "folderOpen"
+      }
+    },
+    {
+      "label": "Start website + worker",
+      "dependsOn": [
+        "2. Start website (port 5050)",
+        "3. Start ledger worker",
+        "4. Live ledger view (MySQL + MongoDB)"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Demo: live GPS (item #20)",
+      "type": "shell",
+      "command": "${workspaceFolder}/.venv/bin/python demos/gps_simulator.py --seal-break",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Demo: tamper detection (run last)",
+      "type": "shell",
+      "command": "${workspaceFolder}/.venv/bin/python demos/demo_tamper.py",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Reset demo data (re-seed)",
+      "type": "shell",
+      "command": "${workspaceFolder}/.venv/bin/python scripts/setup.py && ${workspaceFolder}/.venv/bin/python scripts/seed.py",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Run tests",
+      "type": "shell",
+      "command": "${workspaceFolder}/.venv/bin/python -m pytest -q",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Stop databases",
+      "type": "shell",
+      "command": "scripts/local_db.sh stop",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    }
+  ]
+}

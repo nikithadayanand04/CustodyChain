@@ -1,0 +1,13 @@
+{# Key shares are shown once, one holder at a time. Only their hashes are stored. Needs: shares, shareIdx, copyShare, downloadShare, nextShare #}
+<template x-if="shares.length"><div class="panel mt-4" role="region" aria-label="Key shares">
+  <div class="panel-title"><h3>Hand out the key shares</h3><span class="small muted" x-text="'Holder ' + (shareIdx + 1) + ' of ' + shares.length"></span></div>
+  <div class="note note-warn mb-3"><span>Each share is shown <b>once</b> and never stored — only its hash is. Any 3 of 5 shares decrypt the file; 2 cannot.</span></div>
+  <template x-for="(s, i) in shares" :key="s.index"><div class="share" x-show="i === shareIdx">
+    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+      <div><span class="label">Share <span x-text="s.index"></span> for</span><div class="fw-semibold" x-text="s.holder_name"></div></div>
+      <div class="d-flex gap-2"><button class="btn btn-ghost btn-sm" type="button" @click="copyShare(s)">Copy</button><button class="btn btn-ghost btn-sm" type="button" @click="downloadShare(s)">Download slip</button></div>
+    </div>
+    <div class="share-code" x-text="s.share"></div></div></template>
+  <div class="d-flex justify-content-between mt-3 align-items-center"><span class="small muted" x-text="shareIdx < shares.length - 1 ? 'The share disappears when you continue.' : 'Last share.'"></span>
+    <button class="btn btn-primary" type="button" @click="nextShare()" x-text="shareIdx < shares.length - 1 ? 'Handed over — next holder' : 'All shares handed over'"></button></div>
+</div></template>

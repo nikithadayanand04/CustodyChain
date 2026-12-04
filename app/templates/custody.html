@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "macros.html" import empty, pill %}
+{% block title %}Chain of Custody{% endblock %}
+{% block content %}
+<section class="hero">
+  <div><p class="eyebrow">Chain of custody</p><h1 class="display">Who held it, <em>and when.</em></h1>
+    <p class="lede">Each officer is a dot and every hand-over is an arrow. Pick an item to see its whole journey from seizure to today.</p></div>
+</section>
+{% if not items %}{{ empty('No physical items yet', 'Hand-overs of physical evidence appear here once items are registered.', 'chain') }}
+{% else %}
+<div x-data="custodyNet({{ selected or 'null' }})" x-init="init()">
+  <div class="filters">
+    <div class="field grow"><label for="citem">Highlight an item's journey</label><select class="select" id="citem" x-model.number="item" @change="highlight()">
+      <option value="">None — show all hand-overs</option>
+      {% for i in items %}<option value="{{ i.evidence_id }}">{{ i.evidence_id|evid }} · {{ i.title }} ({{ i.hops }} hop{{ '' if i.hops == 1 else 's' }})</option>{% endfor %}</select></div>
+    <div class="field"><label for="coff">Officer</label><select class="select" id="coff" x-model="officer" @change="load()"><option value="">Everyone</option>
+      {% for o in officers %}<option value="{{ o.officer_id }}">{{ o.full_name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="cfrom">From</label><input class="input" type="date" id="cfrom" x-model="from" @change="load()"></div>
+    <div class="field"><label for="cto">To</label><input class="input" type="date" id="cto" x-model="to" @change="load()"></div>
+  </div>
+  <div class="cols cols-main">
+    <div class="panel" style="padding: 8px">
+      <div x-ref="net" class="graph" role="img" :aria-label="count + ' hand-overs between ' + nodes.length + ' officers'"></div>
+      <p class="tiny muted px-2 mb-1" x-text="count + ' hand-over' + (count === 1 ? '' : 's') + ' · ' + nodes.length + ' officers · teal = acknowledged, amber dashed = awaiting receipt'"></p>
+    </div>
+    <div>
+      <div class="section-head"><span class="num">→</span><h2 x-text="item ? CC.evid(item) + ' journey' : 'Recent hand-overs'"></h2></div>
+      <ol class="tl" aria-live="polite">
+        <template x-for="(e, i) in listed()" :key="e.custody_id">
+          <li><span class="t" x-text="CC.fmtTime(e.received_at)"></span><span class="b" :class="i === listed().length - 1 && item ? 'cur' : ''"></span>
+            <div><div class="small"><b x-text="e.from_name"></b> → <b x-text="e.to_name"></b></div>
+              <div class="tiny muted"><a :href="'/evidence/' + e.evidence_id" class="mono" x-text="CC.evid(e.evidence_id)"></a> · <span x-text="e.purpose.toLowerCase()"></span> · <span x-text="e.unit_name"></span> ·
+                <span :class="e.acknowledged_at ? 'teal' : 'amber'" x-text="e.acknowledged_at ? 'acknowledged' : 'awaiting receipt'"></span></div></div></li>
+        </template>
+      </ol>
+      <p class="small muted" x-show="!listed().length">No hand-overs match. Items still with the seizing officer have no transfers yet.</p>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/custody.js') }}"></script>{% endblock %}

@@ -1,0 +1,18 @@
+<ol class="tl mt-3" id="timeline" aria-label="Custody chain, oldest first">
+  {% for c in chain %}
+  {% set g = gaps.get(c.custody_id) %}{% set fix = chain_fix.get(c.custody_id, {}) %}
+  <li>
+    <span class="t">{{ c.received_at|dt('%d %b %Y') }}<br>{{ c.received_at|dt('%H:%M') }}</span>
+    <span class="b {{ 'cur' if c.released_at is none }}"></span>
+    <div>
+      {% if g and g.gap_status in ('GAP', 'BROKEN_LINK', 'OVERLAP') %}<div class="gapnote mb-1">
+        {% if g.gap_status == 'GAP' %}Custody gap of {{ g.gap_minutes }} min before this record{% elif g.gap_status == 'OVERLAP' %}Overlaps the previous holder{% else %}Broken link to the previous record{% endif %}</div>{% endif %}
+      <div class="small"><b>{{ c.holder_name }}</b> <span class="mono tiny muted">{{ c.holder_badge }}</span> · {{ fix.purpose[0] if fix.purpose else c.purpose|lower }} · {{ c.unit_name }}</div>
+      <div class="tiny muted">hop {{ c.hop }} · custody #{{ c.custody_id }} ·
+        {% if fix.received_at %}received <span class="struck">{{ c.received_at|dt }}</span> {{ fix.received_at[0] }} ·{% endif %}
+        {{ 'held ' ~ c.received_at|duration(c.released_at) if c.released_at else 'current holder' }}
+        {% if c.prev_custody_id %} · {% if c.acknowledged_at %}<span class="teal">receipt acknowledged{% if c.ack_seal_intact == 0 %} — seal NOT intact{% endif %}</span>{% else %}<span class="amber">awaiting receipt</span>{% endif %}{% endif %}</div>
+    </div>
+  </li>
+  {% endfor %}
+</ol>

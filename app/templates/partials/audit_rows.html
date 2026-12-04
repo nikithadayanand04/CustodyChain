@@ -1,0 +1,18 @@
+{% from "macros.html" import empty, pager, pill %}
+<div class="htmx-indicator">{% for i in range(6) %}<div class="skeleton mb-2" style="height: 36px"></div>{% endfor %}</div>
+<div class="hide-loading">
+{% if rows %}
+<div class="table-wrap"><table class="table">
+  <thead><tr><th>When</th><th>Officer</th><th>Action</th><th>Item</th><th>Outcome</th><th>Detail</th><th>IP</th></tr></thead>
+  <tbody>{% for r in rows %}<tr {% if r.outcome == 'DENIED' %}style="background: var(--red-wash)"{% endif %}>
+    <td class="small nowrap mono">{{ r.at|dt('%d %b %H:%M:%S') }}</td>
+    <td class="small">{{ r.full_name or ('vehicle tracker' if r.action.startswith(('SEAL', 'TRANSPORT')) else 'unknown') }}<div class="tiny muted mono">{{ r.badge_no or '' }}</div></td>
+    <td class="mono small">{{ r.action }}</td>
+    <td>{% if r.evidence_id %}<a class="mono small" href="{{ url_for('evidence.detail', evidence_id=r.evidence_id) }}">{{ r.evidence_id|evid }}</a>{% else %}—{% endif %}</td>
+    <td>{{ pill(r.outcome) }}</td>
+    <td class="small muted" style="max-width: 360px">{{ r.detail or '' }}</td>
+    <td class="tiny mono muted">{{ r.ip or '' }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{{ pager(page, pages, total, 'entries') }}
+{% else %}{{ empty('No log entries match', 'Widen the date range or clear a filter.', 'search') }}{% endif %}
+</div>

@@ -1,0 +1,320 @@
+{% extends "base.html" %}
+{% from "macros.html" import pill, integrity, avatar, art, hash, ptree, empty, activity_mark, activity_text %}
+{% block title %}{{ ev.evidence_id|evid }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">{% endblock %}
+{% block crumb %}<a href="{{ url_for('vault.index') }}">Evidence Vault</a> / <b>{{ ev.evidence_id|evid }}</b>{% endblock %}
+{% block content %}
+{% set role = current_user.role %}
+{% set physical = ev.kind == 'PHYSICAL' %}
+<section class="hero" style="align-items: center">
+  <div class="min-w-0">
+    <p class="eyebrow">{% if role in ('IO', 'ADMIN', 'AUDITOR') %}<a href="{{ url_for('cases.detail', case_id=ev.case_id) }}">{{ ev.fir_no }}</a>{% else %}{{ ev.fir_no }}{% endif %} · item {{ ev.item_no }} · {{ TYPE_LABEL.get(ev.evidence_type, ev.evidence_type) }} · {{ 'physical item' if physical else 'digital file' }}</p>
+    <div class="serif amber" style="font-size: clamp(3.2rem, 8vw, 6.6rem); line-height: .88; letter-spacing: -.02em">{{ ev.evidence_id|evid }}</div>
+    <h1 class="mt-3" style="font: 500 1.35rem/1.35 var(--sans); max-width: 48ch">{{ ev.title }}</h1>
+    <div class="d-flex flex-wrap gap-2 mt-3 align-items-center">{{ pill(ev.status) }}{{ integrity(ev.integrity_status, ev.last_check_at) }}
+      {% if ev.parent_evidence_id %}<a class="chip" href="{{ url_for('evidence.detail', evidence_id=ev.parent_evidence_id) }}">derived from {{ ev.parent_evidence_id|evid }}</a>{% endif %}
+      {% if ev_fix %}<span class="chip">has approved corrections</span>{% endif %}</div>
+  </div>
+  <div class="d-flex flex-column align-items-center gap-3" x-data="verifyItem({{ ev.evidence_id }})">
+    {% if ev.sha256 %}<div class="glyph-stage" :class="state">{{ ev.sha256|glyph(170, 'glyph glyph-xl draw') }}</div>
+    {% else %}<div style="width: 180px">{{ art(ev.evidence_type) }}</div>{% endif %}
+    <button class="btn btn-teal" type="button" @click="run()" :disabled="busy"><svg><use href="#i-shield"/></svg> <span x-text="busy ? 'Verifying…' : 'Verify now'"></span></button>
+    <template x-if="report"><div class="verdict" :class="report.ok ? 'ok' : 'bad'" style="padding: 10px 14px" role="status">
+      <span x-text="report.ok ? 'All ' + report.steps.length + ' checks passed' : (report.steps.filter(s => !s.ok).length + ' check(s) FAILED')"></span></div></template>
+  </div>
+</section>
+
+<nav class="tabs" aria-label="Dossier sections">
+  <a href="#identity">Identity</a><a href="#journey">Chain of custody</a>{% if not physical %}<a href="#decrypt">Key shares</a>{% else %}<a href="#transport">Transport</a>{% endif %}
+  <a href="#verify">Verification</a><a href="#reports">Forensics</a><a href="#court">Court</a><a href="#corrections">Corrections</a><a href="#history">History</a>
+</nav>
+
+{# ---------- action strip ---------- #}
+{% if my_ack %}
+<div class="panel raised mb-4" id="ack" x-data="ackForm({{ my_ack.custody_id }})" style="border-color: var(--amber)">
+  <div class="d-flex gap-3 flex-wrap align-items-center">
+    <span class="pill pill-warn">Receipt pending</span>
+    <span class="small grow">This item was handed to you for <b>{{ my_ack.purpose|lower }}</b> on {{ my_ack.received_at|dt }}. Confirm you received it{% if physical %} and the seal is intact{% endif %}.</span>
+  </div>
+  <div class="d-flex gap-3 flex-wrap align-items-end mt-3">
+    {% if physical %}<label class="chip check"><input type="checkbox" x-model="intact"> Seal intact</label>{% endif %}
+    <div class="field grow"><label for="acknote">Note <span class="hint">(optional)</span></label><input class="input" id="acknote" x-model="note" maxlength="300" placeholder="Condition on receipt"></div>
+    <button class="btn btn-primary" @click="send()" :disabled="busy"><svg><use href="#i-seal"/></svg> Acknowledge receipt</button>
+  </div>
+  <p class="small red mt-2" x-show="!intact" x-cloak>A broken seal is recorded permanently and raises an integrity alert for the auditor.</p>
+</div>
+{% endif %}
+
+<div class="d-flex gap-2 flex-wrap mb-5">
+  {% if is_holder and ev.status in ('ACTIVE', 'IN_COURT') %}<button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#transferModal"><svg><use href="#i-chain"/></svg> Hand over</button>{% endif %}
+  {% if role == 'ANALYST' and ev.status in ('ACTIVE', 'IN_COURT') %}
+  <a class="btn btn-ghost" href="{{ url_for('evidence.derive', evidence_id=ev.evidence_id) }}">Register derived item</a>
+  <a class="btn btn-ghost" href="{{ url_for('evidence.report_form', evidence_id=ev.evidence_id) }}">Upload forensic report</a>{% endif %}
+  <a class="btn btn-ghost" href="{{ url_for('custody.index', evidence_id=ev.evidence_id) }}"><svg><use href="#i-chain"/></svg> See in custody network</a>
+  <a class="btn btn-ghost" href="{{ url_for('evidence.custody_pdf', evidence_id=ev.evidence_id) }}">Chain-of-custody PDF</a>
+</div>
+
+<div class="cols cols-main">
+<div>
+  {# ---------- 01 identity ---------- #}
+  <section id="identity">
+    <div class="section-head"><span class="num">01</span><h2>Identity</h2><span class="aside">what the item is and who seized it</span></div>
+    <dl class="dl">
+      {% if ev.sha256 %}
+      <dt>SHA-256 (file)</dt><dd>{{ hash(ev.sha256) }}</dd>
+      <dt>SHA-256 (encrypted)</dt><dd>{{ hash(ev.enc_sha256, True) }}<div class="tiny muted">Re-checked on every Verify without decrypting the file.</div></dd>
+      <dt>File</dt><dd><span class="mono small">{{ ev.file_name }}</span> · {{ ev.file_size|size }} · AES-256-GCM</dd>
+      {% else %}
+      <dt>Seal</dt><dd>{% if ev.seal_no %}<span class="mono">{{ ev.seal_no }}</span>{% if ev.packaging %} · {{ ev.packaging }}{% endif %}{% else %}<span class="muted">not recorded</span>{% endif %}</dd>
+      {% if ev.condition_note %}<dt>Condition</dt><dd>{{ ev.condition_note }}</dd>{% endif %}
+      <dt>Fingerprint</dt><dd class="muted small">None — physical items are protected by their seal and the custody chain.</dd>
+      {% endif %}
+      <dt>Description</dt><dd>{% if ev_fix.description %}<span class="struck">{{ ev.description }}</span><br><span>{{ ev_fix.description[0] }}</span> <span class="chip">correction #{{ ev_fix.description[1].correction_id }}</span>{% else %}{{ ev.description }}{% endif %}</dd>
+      <dt>Seized</dt><dd>{{ ev.seized_by_name }} · {% if ev_fix.seized_at %}<span class="struck">{{ ev.seized_at|dt }}</span> {{ ev_fix.seized_at[0] }}{% else %}{{ ev.seized_at|dt }}{% endif %}</dd>
+      <dt>Place</dt><dd>{% if ev_fix.seizure_place %}<span class="struck">{{ ev.seizure_place }}</span> {{ ev_fix.seizure_place[0] }} <span class="chip">correction #{{ ev_fix.seizure_place[1].correction_id }}</span>{% else %}{{ ev.seizure_place }}{% endif %}</dd>
+      <dt>eSakshya ID</dt><dd class="mono small">{{ ev.sakshya_id or '—' }}</dd>
+      <dt>Malkhana barcode</dt><dd class="mono small">{{ ev.malkhana_barcode or '—' }}</dd>
+      <dt>Witnesses</dt><dd>{% for w in witnesses %}<span class="chip me-1">{{ w.full_name }} · {{ w.signed_at|dt('%d %b %H:%M') }}</span>{% else %}<span class="amber">No witness signature yet</span>{% endfor %}</dd>
+    </dl>
+  </section>
+
+  {# ---------- 02 journey ---------- #}
+  <section id="journey" class="section">
+    <div class="section-head"><span class="num">02</span><h2>Chain of custody</h2><span class="aside">everyone who has held this item, in order</span></div>
+    {% if chain %}
+    <div x-data="journey({{ ev.evidence_id }})" x-init="load()">
+      <div class="journey" x-ref="stage" aria-hidden="true"></div>
+      <p class="tiny muted">Click a holder to see the full record. Teal dot = receipt acknowledged; red dashed link = custody gap.</p>
+      <template x-if="sel">
+        <div>
+          <div class="drawer-scrim" @click="sel = null"></div>
+          <aside class="drawer" role="dialog" aria-modal="true" aria-label="Custody record" @keydown.escape.window="sel = null">
+            <button class="btn btn-quiet btn-sm drawer-close" @click="sel = null" aria-label="Close">×</button>
+            <p class="eyebrow mb-1" x-text="'Hop ' + sel.hop + ' · custody #' + sel.custody_id"></p>
+            <h3 class="title" style="font-size: 2.2rem" x-text="sel.holder"></h3>
+            <p class="muted small mono" x-text="sel.badge + ' · ' + sel.role + ' · ' + sel.unit"></p>
+            <dl class="dl mt-3">
+              <dt>Purpose</dt><dd x-text="sel.purpose"></dd>
+              <dt>Received from</dt><dd x-text="sel.previous || 'Seizure (first holder)'"></dd>
+              <dt>Received</dt><dd x-text="CC.fmtTime(sel.received_at)"></dd>
+              <dt>Released</dt><dd x-text="sel.released_at ? CC.fmtTime(sel.released_at) : 'still holding'"></dd>
+              <dt>Receipt</dt><dd><span x-show="sel.acknowledged_at" x-text="'Acknowledged ' + CC.fmtTime(sel.acknowledged_at) + (sel.seal_intact === 0 ? ' — SEAL NOT INTACT' : '')"></span><span x-show="!sel.acknowledged_at && sel.previous" class="amber">Awaiting acknowledgement</span><span x-show="!sel.previous" class="muted">n/a — first holder</span></dd>
+              <template x-if="sel.ack_note"><dt>Note</dt></template><template x-if="sel.ack_note"><dd x-text="sel.ack_note"></dd></template>
+              <dt>Continuity</dt><dd><span :class="sel.gap_status && sel.gap_status !== 'OK' && sel.gap_status !== 'FIRST' ? 'red' : 'teal'" x-text="({OK: 'Continuous with the previous holder', FIRST: 'First record', GAP: 'Custody gap before this record', OVERLAP: 'Overlaps the previous holder', BROKEN_LINK: 'Broken link'})[sel.gap_status] || '—'"></span></dd>
+            </dl>
+          </aside>
+        </div>
+      </template>
+    </div>
+    <details class="mt-3"><summary class="small muted">Accessible list ({{ chain|length }} record{{ '' if chain|length == 1 else 's' }})</summary>
+      {% include "partials/timeline.html" %}</details>
+    {% else %}{{ empty('No physical custody chain', 'Digital files are not handed over physically — access is controlled by the 3-of-5 key shares instead.', 'chain') }}{% endif %}
+  </section>
+
+  {% if physical %}
+  <section id="transport" class="section">
+    <div class="section-head"><span class="num">03</span><h2>Transport</h2><span class="aside">GPS route while the item was moved</span></div>
+    <div x-data="transportMap('{{ url_for('api.transport_track', evidence_id=ev.evidence_id) }}')" x-init="init()">
+      <div class="map" x-ref="map" role="img" aria-label="Map of transport route" x-show="legs.length"></div>
+      <div class="map-controls" x-show="legs.length">
+        <button class="btn btn-ghost btn-sm" type="button" @click="play()">Replay</button>
+        <input type="range" min="0" max="100" x-model.number="pos" @input="scrub()" aria-label="Scrub through the trip">
+        <span class="small muted mono" x-text="time"></span></div>
+      <p class="small muted mt-2" x-text="legend"></p>
+      <p class="muted small" x-show="loaded && !legs.length">No GPS pings recorded for this item. Pings arrive while it is in transport.</p>
+    </div>
+  </section>
+  {% endif %}
+
+  {# ---------- verification ---------- #}
+  <section id="verify" class="section">
+    <div class="section-head"><span class="num">{{ '04' if physical else '03' }}</span><h2>Verification</h2><span class="aside">every check ever run on this item</span></div>
+    <div x-data="verifyItem({{ ev.evidence_id }})">
+      <button class="btn btn-ghost btn-sm mb-3" @click="run()" :disabled="busy" x-text="busy ? 'Running five checks…' : 'Run the five checks now'"></button>
+      <ol class="checks mb-3" x-show="report" x-cloak>
+        <template x-for="(s, i) in (report ? report.steps : [])" :key="i">
+          <li :class="s.ok ? 'pass' : 'fail'"><span class="d" x-text="s.ok ? '✓' : '!'"></span>
+            <div><div class="small fw-semibold" x-text="s.name"></div><div class="tiny muted" x-text="s.detail"></div>
+              <template x-for="f in s.failures.slice(0, 3)"><div class="tiny red" x-text="f.message"></div></template></div></li>
+        </template>
+      </ol>
+    </div>
+    <ul class="rows">{% for c in checks %}
+      <li>{{ pill(c.result) }}<span class="row-main"><span class="small d-block">{{ c.checks_passed }}/{{ c.checks_total }} checks · {{ c.checked_by_name }}{% if c.ledger_seq %} · ledger block {{ c.ledger_seq }}{% endif %}</span><span class="tiny muted d-block truncate">{{ c.detail }}</span></span><span class="tiny muted nowrap">{{ c.checked_at|dt('%d %b %H:%M') }}</span></li>
+    {% else %}<li class="muted small">Never verified. Press <b>Verify now</b> — the result is stored permanently.</li>{% endfor %}</ul>
+  </section>
+
+  {# ---------- forensics ---------- #}
+  <section id="reports" class="section">
+    <div class="section-head"><span class="num">{{ '05' if physical else '04' }}</span><h2>Forensic reports</h2><span class="aside">findings from the forensic lab</span></div>
+    {% if reports %}<ul class="rows">{% for r in reports %}
+      <li style="align-items: flex-start"><span class="mark teal"><svg><use href="#i-reports"/></svg></span>
+        <div class="row-main"><div class="fw-semibold small">{{ r.tool }} {{ r.tool_version }} <span class="muted fw-normal">· {{ r.created_at|dt }}</span></div>
+          <div class="d-flex flex-wrap gap-1 mt-1">{% for k, v in r.findings.items() %}<span class="chip"><span class="muted">{{ k.replace('_', ' ') }}</span>&nbsp;{{ v|findings|truncate(110) }}</span>{% endfor %}</div>
+          <div class="mt-2">{{ hash(r.report_sha256, True) }}{% if r.report_evidence_id %} <a class="small ms-2" href="{{ url_for('evidence.detail', evidence_id=r.report_evidence_id) }}">report file {{ r.report_evidence_id|evid }}</a>{% endif %}</div></div></li>
+    {% endfor %}</ul>
+    {% else %}<p class="muted small">No lab reports yet. Analysts upload Cellebrite, Autopsy, FTK or custom-tool findings here.</p>{% endif %}
+    {% if prov and (prov[0].children or ev.parent_evidence_id) %}
+    <p class="label mt-4 mb-2">Copies and reports made from this item</p>{{ ptree(prov, ev.evidence_id) }}{% endif %}
+  </section>
+
+  {% if ev.evidence_type in ('cctv_export', 'extracted_file', 'forensic_image') %}
+  <section id="cctv" class="section">
+    <div class="section-head"><span class="num">◎</span><h2>CCTV detections</h2><span class="aside">objects spotted in CCTV footage</span></div>
+    {% if cctv_labels %}
+    <div class="d-flex flex-wrap gap-2 mb-3">{% for l in cctv_labels %}<span class="chip"><b class="mono">{{ l._id }}</b>&nbsp;× {{ l.n }}<span class="muted">&nbsp;· first {{ l.first }}{% if l.best is not none %} · best {{ '%.0f'|format(l.best * 100) }}%{% endif %}</span></span>{% endfor %}</div>
+    {% for c in cctv %}
+    <details class="mb-2"><summary class="small">Camera <b class="mono">{{ c.camera_id }}</b>{% if c.location %} · {{ c.location }}{% endif %} · {{ c.source }} · {{ c.detections|length }} detections · {{ c.uploaded_at|dt }}</summary>
+      <div class="table-wrap mt-2"><table class="table"><thead><tr><th>Time in clip</th><th>Label</th><th>Confidence</th><th>Other fields</th></tr></thead><tbody>
+        {% for d in c.detections[:60] %}<tr><td class="mono small">{{ d.t }}</td><td class="mono small">{{ d.label }}</td><td class="small">{{ '%.0f%%'|format(d.confidence * 100) if d.confidence is not none else '—' }}</td>
+          <td class="tiny muted">{% for k, v in d.items() if k not in ('t', 'label', 'confidence') %}{{ k }}: {{ v|findings }}{{ ' · ' if not loop.last }}{% endfor %}</td></tr>{% endfor %}
+      </tbody></table></div>{% if c.detections|length > 60 %}<p class="tiny muted">Showing 60 of {{ c.detections|length }}.</p>{% endif %}</details>
+    {% endfor %}
+    {% else %}<p class="small muted">No analytics attached. Upload the JSON produced by the CCTV analytics tool (number plates, faces, objects) — each detection needs a time and a label; any extra fields are kept as they are.</p>{% endif %}
+    {% if role in ('ANALYST', 'IO') %}
+    <div x-data="{ file: null, busy: false, err: '' }" class="d-flex gap-2 align-items-end flex-wrap mt-2">
+      <div class="field"><label for="cctvfile">Detections file (JSON)</label><input class="input" type="file" id="cctvfile" accept=".json,application/json" @change="file = $event.target.files[0]; err = ''"></div>
+      <button class="btn btn-ghost" :disabled="!file || busy" @click="busy = true; const fd = new FormData(); fd.append('file', file); CC.upload('{{ url_for('api.cctv_upload', evidence_id=ev.evidence_id) }}', fd).then(r => { busy = false; if (r.ok) { CC.toast(r.detections + ' detections stored.', 'success'); setTimeout(() => location.reload(), 600); } else err = r.error; })">Upload detections</button>
+      <p class="small red w-100 mb-0" x-show="err" x-text="err" role="alert"></p>
+    </div>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {# ---------- history ---------- #}
+  <section id="history" class="section">
+    <div class="section-head"><span class="num">{{ '06' if physical else '05' }}</span><h2>History</h2></div>
+    {% if activity %}<ol class="stream">{% for a in activity %}<li style="--d: {{ loop.index0 * 0.03 }}s">{{ activity_mark(a.kind) }}<div><div class="what">{{ activity_text(a) }}</div><div class="when">{{ a.at|dt('%d %b %Y · %H:%M') }}</div></div></li>{% endfor %}</ol>{% endif %}
+    {% if show_access %}
+    <details class="mt-3"><summary class="small muted">Access log — every view, download and refusal ({{ access|length }})</summary>
+      <div class="table-wrap mt-2"><table class="table">
+        <thead><tr><th>When</th><th>Officer</th><th>Action</th><th>Outcome</th><th>Detail</th></tr></thead>
+        <tbody>{% for a in access %}<tr><td class="small nowrap">{{ a.at|dt('%d %b %H:%M:%S') }}</td><td class="small">{{ a.full_name or 'device' }}</td>
+          <td class="mono small">{{ a.action }}</td><td>{{ pill(a.outcome) }}</td><td class="small muted">{{ a.detail or '' }}</td></tr>
+        {% else %}<tr><td colspan="5" class="muted">No access recorded.</td></tr>{% endfor %}</tbody></table></div></details>
+    {% endif %}
+  </section>
+</div>
+
+<aside class="stack">
+  <section class="panel">
+    <div class="panel-title"><h3>Current holder</h3></div>
+    {% if ev.current_holder_name %}
+    <div class="d-flex align-items-center gap-3">{{ avatar(ev.current_holder_name, 'lg') }}<div><div class="fw-semibold">{{ ev.current_holder_name }}</div>
+      <div class="small muted">{{ ev.current_unit_name }} · {{ ev.current_purpose|lower }}</div></div></div>
+    {% if is_holder %}<div class="note note-info mt-3"><span>You hold this item. Only you can hand it over — the database enforces it with a row lock.</span></div>{% endif %}
+    {% elif not physical %}<p class="small muted mb-0">Digital file — encrypted at rest. Opening it needs 3 of the 5 key shares.</p>
+    {% else %}<p class="small muted mb-0">No open custody record.</p>{% endif %}
+  </section>
+
+  {% if ev.status == 'SEALED_PENDING' and is_member %}
+  <section class="panel" x-data="{ badge: '', pw: '', busy: false, err: '' }" style="border-color: var(--amber)">
+    <div class="panel-title"><h3>Witness signature</h3><span class="pill pill-seal">Sealed</span></div>
+    <p class="small muted">A second officer signs with their own credentials; the item then becomes active.</p>
+    <div class="stack" style="gap: 10px">
+      <div class="field"><label for="wbadge">Witness badge</label><input class="input mono" id="wbadge" x-model="badge" autocomplete="off"></div>
+      <div class="field"><label for="wpw">Witness password</label><input class="input" id="wpw" type="password" x-model="pw" autocomplete="new-password"></div>
+      <p class="small red" x-show="err" x-text="err" role="alert"></p>
+      <button class="btn btn-primary" :disabled="!badge || !pw || busy" @click="busy = true; err = ''; CC.json('{{ url_for('api.witness', evidence_id=ev.evidence_id) }}', {method: 'POST', body: {badge: badge, password: pw}}).then(j => { busy = false; pw = ''; if (j.ok) location.reload(); else err = j.error; })">Sign &amp; activate</button>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if not physical %}
+  <section class="panel" id="decrypt">
+    <div class="panel-title"><h3>Key shares · 3 of 5</h3></div>
+    <ul class="rows">{% for s in shares %}
+      <li><span class="chip mono">#{{ s.share_index }}</span><span class="small grow">{{ s.holder_name }}</span>{% if s.holder_officer_id == current_user.officer_id %}<span class="pill pill-seal">you</span>{% endif %}</li>
+    {% else %}<li class="muted small">No shares issued.</li>{% endfor %}</ul>
+    {% if role in ('IO', 'ANALYST', 'COURT') and shares %}
+    <form class="stack mt-3" style="gap: 8px" method="post" action="{{ url_for('evidence.decrypt', evidence_id=ev.evidence_id) }}" data-confirm="Decrypt and download {{ ev.evidence_id|evid }}? The key is rebuilt in memory only, and the download is logged.">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% for i in range(3) %}<input class="input mono" name="share" aria-label="Share {{ i + 1 }}" placeholder="Share {{ i + 1 }} · CC-…" autocomplete="off" spellcheck="false" required>{% endfor %}
+      <button class="btn btn-primary">Decrypt &amp; download</button>
+      <p class="tiny muted mb-0">Each share is checked against the hash stored at seizure. Two shares are never enough.</p>
+    </form>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <section class="panel" id="court">
+    <div class="panel-title"><h3>Court</h3></div>
+    {% for s in submissions %}
+    <div class="mb-3"><div class="fw-semibold small">{{ s.court_name }}</div><div class="tiny muted">{{ s.submitted_at|dt }} · {{ s.submitted_by_name }} · ledger block {{ s.ledger_seq }}</div>
+      <a class="small" href="{{ url_for('evidence.certificate', submission_id=s.submission_id) }}">Section 63(4) certificate (PDF)</a></div>
+    {% else %}<p class="small muted">Not submitted to a court yet.</p>{% endfor %}
+    {% if is_member and ev.status in ('ACTIVE', 'IN_COURT') %}
+    <form class="stack" style="gap: 8px" method="post" enctype="multipart/form-data" action="{{ url_for('evidence.court_submit', evidence_id=ev.evidence_id) }}" data-confirm="Submit {{ ev.evidence_id|evid }} to court? A Section 63(4) certificate carrying the current ledger anchor will be issued.">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field"><label for="court_unit_id">Court</label><select class="select" id="court_unit_id" name="court_unit_id" required>{% for c in courts %}<option value="{{ c.unit_id }}">{{ c.unit_name }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="certificate">Signed certificate <span class="hint">(optional PDF)</span></label><input class="input" type="file" id="certificate" name="certificate" accept="application/pdf"></div>
+      <button class="btn btn-ghost">Submit to court</button>
+    </form>
+    {% endif %}
+  </section>
+
+  <section class="panel" id="corrections">
+    <div class="panel-title"><h3>Corrections</h3><a class="small" href="{{ url_for('corrections.inbox') }}">Approvals →</a></div>
+    {% for c in corrections %}
+    <div class="mb-3"><div class="d-flex justify-content-between gap-2"><span class="small mono">{{ c.target_table }} #{{ c.target_id }} · {{ c.field_name }}</span>{{ pill(c.status) }}</div>
+      <div class="diff mt-1"><div class="was">{{ c.old_value }}</div><div class="arrow">→</div><div class="now">{{ c.new_value }}</div></div>
+      <div class="tiny muted mt-1">{{ c.reason }} — {{ c.requested_by_name }}{% if c.approved_by_name %}, decided by {{ c.approved_by_name }}{% endif %}</div></div>
+    {% else %}<p class="small muted">None. Records are never edited — a mistake is fixed by a second officer approving a correction.</p>{% endfor %}
+    {% if role in ('IO', 'ANALYST', 'CUSTODIAN') %}
+    <div x-data="{ open: false, t: 'evidence' }">
+      <button class="btn btn-ghost btn-sm" @click="open = !open" :aria-expanded="open">Request a correction</button>
+      <form x-show="open" x-cloak class="stack mt-3" style="gap: 8px" method="post" action="{{ url_for('corrections.request_correction') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="back" value="{{ request.path }}#corrections">
+        <select class="select" name="target_table" x-model="t" aria-label="Record"><option value="evidence">This item</option>{% if chain %}<option value="custody_record">A custody record</option>{% endif %}</select>
+        <template x-if="t === 'evidence'"><div class="stack" style="gap: 8px"><input type="hidden" name="target_id" value="{{ ev.evidence_id }}">
+          <select class="select" name="field_name" aria-label="Field"><option value="description">Description</option><option value="seizure_place">Seizure place</option><option value="seized_at">Seized at</option><option value="sakshya_id">eSakshya ID</option><option value="malkhana_barcode">Malkhana barcode</option></select></div></template>
+        <template x-if="t === 'custody_record'"><div class="stack" style="gap: 8px">
+          <select class="select" name="target_id" aria-label="Custody record">{% for c in chain %}<option value="{{ c.custody_id }}">#{{ c.custody_id }} · {{ c.holder_name }} ({{ c.purpose|lower }})</option>{% endfor %}</select>
+          <select class="select" name="field_name" aria-label="Field"><option value="received_at">Received at</option><option value="released_at">Released at</option><option value="purpose">Purpose</option></select></div></template>
+        <input class="input" name="new_value" placeholder="Correct value" required maxlength="500" aria-label="Correct value">
+        <textarea class="input" name="reason" rows="2" placeholder="Why? (at least 10 characters)" required minlength="10" maxlength="500" aria-label="Reason"></textarea>
+        <button class="btn btn-primary btn-sm">Send for approval</button>
+      </form>
+    </div>
+    {% endif %}
+  </section>
+</aside>
+</div>
+
+{% if is_holder %}
+<div class="modal fade" id="transferModal" tabindex="-1" aria-labelledby="transferTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content" x-data="transfer({{ ev.evidence_id }})">
+      <div class="modal-header"><div><p class="eyebrow mb-1">Hand-over</p><h2 class="title" id="transferTitle" style="font-size: 2rem">Hand over {{ ev.evidence_id|evid }}</h2></div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body">
+        <div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
+          <div class="d-flex align-items-center gap-2">{{ avatar(current_user.full_name) }}<div><div class="small fw-semibold">{{ current_user.full_name }}</div><div class="tiny muted">you · current holder</div></div></div>
+          <svg viewBox="0 0 120 20" width="120" height="20" aria-hidden="true"><path d="M2 10 H112" stroke="var(--amber)" stroke-width="2" :stroke-dasharray="to ? '0' : '4 5'"/><path d="M106 4l8 6-8 6" fill="none" stroke="var(--amber)" stroke-width="2"/></svg>
+          <div class="d-flex align-items-center gap-2"><span class="avatar t" x-text="toInitials || '?'"></span><div><div class="small fw-semibold" x-text="toName || 'Choose a receiver'"></div><div class="tiny muted" x-text="purpose.toLowerCase()"></div></div></div>
+        </div>
+        <div class="grid-form">
+          <div class="field c2"><label for="tpurpose">Purpose</label><select class="select" id="tpurpose" x-model="purpose"><option value="STORAGE">Storage (malkhana)</option><option value="TRANSPORT">Transport</option><option value="ANALYSIS">Analysis (lab)</option><option value="COURT">Court</option></select></div>
+          <div class="field c2"><label for="tto">Receiver</label><select class="select" id="tto" x-model="to" @change="pick($event)"><option value="">Choose…</option>
+            {% for o in receivers if o.officer_id != current_user.officer_id and not o.badge_no.startswith('LAB-') %}<option value="{{ o.officer_id }}" data-unit="{{ o.unit_id }}" data-name="{{ o.full_name }}">{{ o.full_name }} — {{ o.role }}, {{ o.unit_name }}</option>{% endfor %}</select></div>
+          <div class="field c2"><label for="tunit">Unit</label><select class="select" id="tunit" x-model="unit">{% for u in units %}<option value="{{ u.unit_id }}">{{ u.unit_name }}</option>{% endfor %}</select></div>
+        </div>
+        <p class="tiny muted mt-2">The receiver's role must suit the purpose — storage → custodian, analysis → analyst, court → court officer. The receiver then acknowledges receipt.</p>
+        <div class="note note-bad mt-2" x-show="error" x-cloak role="alert"><span x-text="error"></span></div>
+        <div class="note note-ok mt-2" x-show="done" x-cloak role="status"><span x-text="done"></span></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary" type="button" x-show="!confirming && !done" :disabled="!to" @click="confirming = true">Review hand-over</button>
+        <button class="btn btn-primary" type="button" x-show="confirming && !done" x-cloak :disabled="busy" @click="submit()">Confirm transfer</button>
+        <button class="btn btn-teal" type="button" x-show="done" x-cloak @click="location.reload()">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+<script src="{{ url_for('static', filename='js/evidence.js') }}"></script>
+{% endblock %}

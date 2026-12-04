@@ -1,0 +1,151 @@
+%% CustodyChain — ER diagram (crow's foot). ||=exactly one, |o=zero or one, }|=one or more, }o=zero or more.
+%% Total participation = the "one-or-more"/"exactly-one" side; partial = "zero-or-..." side.
+erDiagram
+    JURISDICTION ||--|{ UNIT : "contains"
+    UNIT ||--o{ OFFICER : "posts"
+    UNIT ||--o{ CASE_FILE : "registers"
+    OFFICER ||--o{ CASE_FILE : "leads"
+    CASE_FILE ||--|{ CASE_SECTION : "charged under"
+    LEGAL_SECTION ||--o{ CASE_SECTION : "applies to"
+    CASE_FILE ||--|{ CASE_ASSIGNMENT : "team"
+    OFFICER ||--o{ CASE_ASSIGNMENT : "assigned"
+    CASE_FILE ||--o{ EVIDENCE : "holds"
+    EVIDENCE |o--o{ EVIDENCE : "derived from (provenance)"
+    OFFICER ||--o{ EVIDENCE : "seizes"
+    EVIDENCE ||--o{ SEIZURE_WITNESS : "witnessed by"
+    OFFICER ||--o{ SEIZURE_WITNESS : "signs"
+    EVIDENCE ||--o{ CUSTODY_RECORD : "custody chain (PHYSICAL only)"
+    CUSTODY_RECORD |o--o| CUSTODY_RECORD : "prev_custody_id (no branching)"
+    OFFICER ||--o{ CUSTODY_RECORD : "holds"
+    UNIT ||--o{ CUSTODY_RECORD : "at"
+    EVIDENCE ||--o{ KEY_SHARE : "key split 3-of-5 (weak entity)"
+    OFFICER ||--o{ KEY_SHARE : "holds share"
+    EVIDENCE ||--o{ COURT_SUBMISSION : "submitted"
+    UNIT ||--o{ COURT_SUBMISSION : "court"
+    OFFICER ||--o{ COURT_SUBMISSION : "submits"
+    OFFICER ||--o{ CORRECTION : "requests"
+    OFFICER |o--o{ CORRECTION : "approves"
+    OFFICER |o--o{ ACCESS_LOG : "acts"
+    EVIDENCE |o--o{ ACCESS_LOG : "concerns"
+    UNIT ||--o{ TRANSPORT_VEHICLE : "operates"
+
+    JURISDICTION {
+        int jurisdiction_id PK
+        string state UK "UNIQUE(state, district)"
+        string district UK
+    }
+    UNIT {
+        int unit_id PK
+        int jurisdiction_id FK
+        string unit_name "UNIQUE(jurisdiction_id, unit_name)"
+        enum unit_type
+    }
+    OFFICER {
+        int officer_id PK
+        string badge_no UK
+        string full_name
+        string designation
+        enum role
+        int unit_id FK
+        string password_hash
+        int failed_attempts
+        datetime locked_until
+        bool is_active
+    }
+    LEGAL_SECTION {
+        string section_code PK
+        enum act
+        string title
+    }
+    CASE_FILE {
+        int case_id PK
+        int unit_id FK "UNIQUE(unit_id, fir_no)"
+        string fir_no
+        string title
+        enum status
+        date registered_on
+        int lead_officer_id FK
+    }
+    CASE_SECTION {
+        int case_id PK,FK
+        string section_code PK,FK
+    }
+    CASE_ASSIGNMENT {
+        int case_id PK,FK
+        int officer_id PK,FK
+        enum role_in_case
+    }
+    EVIDENCE {
+        bigint evidence_id PK
+        int case_id FK
+        bigint parent_evidence_id FK
+        enum kind
+        enum evidence_type
+        string description
+        int seized_by FK
+        datetime seized_at
+        string sakshya_id UK
+        string malkhana_barcode UK
+        char sha256
+        char enc_sha256
+        string storage_uri
+        enum status
+    }
+    SEIZURE_WITNESS {
+        bigint evidence_id PK,FK
+        int officer_id PK,FK
+        datetime signed_at
+    }
+    CUSTODY_RECORD {
+        bigint custody_id PK
+        bigint evidence_id FK
+        int holder_officer_id FK
+        int unit_id FK
+        enum purpose
+        datetime received_at
+        datetime released_at
+        bigint prev_custody_id FK "UNIQUE"
+        bigint open_evidence_id "generated, UNIQUE"
+    }
+    KEY_SHARE {
+        bigint evidence_id PK,FK
+        tinyint share_index PK "partial key 1..5"
+        int holder_officer_id FK
+        char share_hash
+    }
+    CORRECTION {
+        bigint correction_id PK
+        enum target_table
+        bigint target_id
+        string field_name
+        string old_value
+        string new_value
+        string reason
+        int requested_by FK
+        int approved_by FK "CHECK <> requested_by"
+        enum status
+    }
+    COURT_SUBMISSION {
+        bigint submission_id PK
+        bigint evidence_id FK
+        int court_unit_id FK
+        int submitted_by FK
+        char certificate_sha256
+        bigint ledger_seq
+        char ledger_head_hash
+    }
+    ACCESS_LOG {
+        bigint log_id PK
+        int officer_id FK
+        string action
+        bigint evidence_id FK
+        enum outcome
+        datetime at
+    }
+    TRANSPORT_VEHICLE {
+        int vehicle_id PK
+        string reg_no UK
+        int unit_id FK
+        char api_key_hash UK
+   
+    }

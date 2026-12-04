@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% from "macros.html" import pill, integrity, avatar, art, activity_mark, activity_text, empty %}
+{% block title %}{{ role_info().desk or "Investigation Desk" }}{% endblock %}
+{% block content %}
+{% set hour = now().hour %}
+<section class="hero">
+  <div>
+    {% set ri = role_info() %}
+    <p class="eyebrow">The {{ ri.desk or 'Investigation Desk' }}</p>
+    <h1 class="display"><span id="greet">Good day</span>,<br><em>{{ current_user.full_name.split()[-1] }}.</em></h1>
+    <p class="lede">{{ ri.purpose }} You can see <b>{{ visible_cases }}</b> case{{ '' if visible_cases == 1 else 's' }} — the panel <a href="#access">Why you see these cases</a> shows which database rule gives you each one.</p>
+  </div>
+  <div class="d-flex flex-column align-items-start gap-3">
+    <span class="chip mono">{{ current_user.badge_no }} · {{ current_user.role_label }}</span>
+    {% if current_user.role == 'IO' %}
+    <a class="btn btn-primary btn-lg" href="{{ url_for('evidence.seizure_wizard') }}"><svg><use href="#i-register"/></svg> Register evidence</a>
+    {% elif current_user.role in ('COURT', 'AUDITOR', 'ADMIN') %}
+    <a class="btn btn-primary btn-lg" href="{{ url_for('verify.index') }}"><svg><use href="#i-shield"/></svg> Verify integrity</a>
+    {% endif %}
+  </div>
+</section>
+
+{% if featured %}
+<section class="cols cols-main" aria-label="Featured investigation">
+  <a class="d-block" href="{{ url_for('cases.detail', case_id=featured.case_id) }}" style="color: var(--text)">
+    <p class="eyebrow mb-3">Featured investigation</p>
+    <div class="serif" style="font-size: clamp(3rem, 7vw, 6.2rem); line-height: .9; letter-spacing: -.02em">{{ featured.fir_no }}</div>
+    <h2 class="mt-3" style="font: 500 1.35rem/1.35 var(--sans); max-width: 40ch">{{ featured.title }}</h2>
+    <div class="d-flex flex-wrap gap-3 mt-3 small muted align-items-center">
+      {{ pill(featured.status) }}<span>Lead · <b class="ink">{{ featured.lead_name }}</b></span>
+      <span>{{ featured.evidence_count }} evidence record{{ '' if featured.evidence_count == 1 else 's' }}</span>
+      <span>Last activity · {{ featured.last_activity|dt if featured.last_activity else '—' }}</span>
+    </div>
+  </a>
+  <div>
+    <p class="label mb-2">Evidence on this file</p>
+    <ul class="rows">
+      {% for e in featured_items %}
+      <li><a class="row row-link w-100" style="border:0; padding: 8px 6px" href="{{ url_for('evidence.detail', evidence_id=e.evidence_id) }}">
+        <span style="width: 54px; flex: none">{{ art(e.evidence_type) }}</span>
+        <span class="row-main"><span class="mono tiny amber d-block">{{ e.evidence_id|evid }}</span><span class="small truncate d-block">{{ e.title }}</span></span>
+        {{ integrity(e.integrity_status) }}</a></li>
+      {% else %}<li class="muted small">No evidence registered on this file yet.</li>{% endfor %}
+    </ul>
+  </div>
+</section>
+{% endif %}
+
+<section class="metrics mt-5" aria-label="Key figures">
+  {% for n, label, href, cls in tiles %}
+  <div class="metric"><a href="{{ href }}"><div class="n {{ cls }}" data-count="{{ n }}">{{ n }}</div><div class="l">{{ label }}</div></a></div>
+  {% endfor %}
+</section>
+
+<div class="cols cols-main mt-5">
+  <section>
+    <div class="section-head"><span class="num">01</span><h2>Investigation activity</h2><span class="aside">what happened recently on your cases</span></div>
+    {% if activity %}
+    <ol class="stream">
+      {% for a in activity %}
+      <li style="--d: {{ loop.index0 * 0.05 }}s">{{ activity_mark(a.kind) }}
+        <div><div class="what">{{ activity_text(a) }}</div><div class="when">{{ a.at|dt('%d %b %Y · %H:%M') }}</div></div></li>
+      {% endfor %}
+    </ol>
+    {% else %}{{ empty('A quiet desk', 'Registrations, hand-overs, verifications and decisions on your cases will appear here.', 'chain') }}{% endif %}
+  </section>
+
+  <div class="stack">
+    <section id="pending">
+      <div class="section-head"><span class="num">02</span><h2>Needs you</h2></div>
+      {% if notes %}
+      <ul class="rows">{% for n in notes %}
+        <li><a class="row row-link w-100" style="border:0; padding: 10px 6px" href="{{ n.url }}">
+          <span class="pill {{ 'pill-bad' if n.kind == 'alert' else ('pill-warn' if n.kind in ('ack', 'witness') else 'pill-court') }}">{{ {'ack': 'receipt', 'decide': 'decide', 'witness': 'witness', 'alert': 'alert'}[n.kind] }}</span>
+          <span class="row-main"><span class="small fw-semibold d-block">{{ n.title }}</span><span class="tiny muted d-block truncate">{{ n.text }}</span></span></a></li>
+      {% endfor %}</ul>
+      {% else %}<p class="muted small">Nothing is waiting for you. Hand-overs to acknowledge, corrections to decide and integrity alerts will show here.</p>{% endif %}
+    </section>
+
+    <section>
+      <div class="section-head"><span class="num">03</span><h2>Custody movement</h2><a class="aside" href="{{ url_for('custody.index') }}">Open network →</a></div>
+      {% if moves %}
+      <svg class="net" viewBox="0 0 400 {{ 30 + moves|length * 26 }}" role="img" aria-label="Recent hand-overs">
+        {% for m in moves %}{% set y = 22 + loop.index0 * 26 %}
+        <g class="n"><circle cx="40" cy="{{ y }}" r="10"/><text x="40" y="{{ y + 3.5 }}" text-anchor="middle" style="font-size:8px">{{ m.from_name.replace('.', ' ').split()[-1][:2]|upper }}</text></g>
+        <path class="e hl" d="M52 {{ y }} C 150 {{ y - 12 }}, 250 {{ y - 12 }}, 348 {{ y }}" style="stroke-width: 1.5"/>
+        <g class="n"><circle cx="360" cy="{{ y }}" r="10"/><text x="360" y="{{ y + 3.5 }}" text-anchor="middle" style="font-size:8px">{{ m.to_name.replace('.', ' ').split()[-1][:2]|upper }}</text></g>
+        <text x="200" y="{{ y - 9 }}" text-anchor="middle" class="lane-label" style="font-size:8.5px">{{ m.evidence_id|evid }} · {{ m.purpose }}{% if not m.acknowledged_at %} · awaiting receipt{% endif %}</text>
+        {% endfor %}
+      </svg>
+      {% else %}<p class="muted small">No hand-overs recorded yet.</p>{% endif %}
+    </section>
+
+    {% if holding %}
+    <section>
+      <div class="section-head"><span class="num">04</span><h2>In your hands</h2></div>
+      <ul class="rows">{% for h in holding %}
+        <li><a class="row row-link w-100" style="border:0; padding: 8px 6px" href="{{ url_for('evidence.detail', evidence_id=h.evidence_id) }}">
+          <span style="width: 46px; flex:none">{{ art(h.evidence_type) }}</span>
+          <span class="row-main"><span class="mono tiny amber d-block">{{ h.evidence_id|evid }} · {{ h.purpose }}</span><span class="small truncate d-block">{{ h.title }}</span></span>
+          <span class="tiny muted nowrap">{{ h.received_at|duration }}</span></a></li>
+      {% endfor %}</ul>
+    </section>
+    {% endif %}
+
+    <section class="panel access-panel" id="access" style="--tone: {{ ri.tone }}">
+      <div class="panel-title"><h3>Why you see these cases</h3><span class="tiny muted mono">v_case_access_reason</span></div>
+      <p class="tiny muted mb-2">{{ current_user.role_label }} · {{ current_user.unit_name }}{% if current_user.district %} · {{ current_user.district }} district{% endif %}. Each case appears once even when several rules apply.</p>
+      {% for r in reasons %}{% set t = ACCESS_REASONS.get(r.reason, (r.reason, '')) %}
+      <div class="reason"><span><b>{{ t[0] }}</b><span class="d-block tiny muted">{{ t[1] }}</span></span><span class="n">{{ r.n }}</span></div>
+      {% else %}<p class="small muted">No rule gives you any case yet — you will see a case once you are assigned to it, hold one of its items, or it is registered at your station.</p>{% endfor %}
+      <div class="rules">
+        <div><span class="label">You can</span><ul class="yes">{% for c in ri.can %}<li>{{ c }}</li>{% endfor %}</ul></div>
+        <div><span class="label">The database refuses</span><ul class="no">{% for c in ri.cannot %}<li>{{ c }}</li>{% endfor %}</ul></div>
+      </div>
+    </section>
+
+    {% if oversight %}
+    <section class="panel">
+      <div class="panel-title"><h3>System integrity</h3><span class="real">live</span></div>
+      <dl class="dl small">
+        <dt>Ledger outbox</dt><dd>{{ oversight.outbox.total or 0 }} entries · <span class="{{ 'amber' if oversight.outbox.pending else 'teal' }}">{{ oversight.outbox.pending or 0 }} waiting for the worker</span></dd>
+        <dt>External anchor</dt><dd>{% if oversight.anchor %}block <b>{{ oversight.anchor.seq }}</b> · {{ oversight.anchor.ts|dt }}{% else %}<span class="red">none — start the ledger worker</span>{% endif %}</dd>
+        <dt>Last full check</dt><dd>{% if oversight.last_system_check %}{{ pill(oversight.last_system_check.result) }} {{ oversight.last_system_check.checked_at|dt }}{% else %}<span class="muted">never run</span>{% endif %}</dd>
+        <dt>MongoDB</dt><dd>{% if oversight.rs %}{{ oversight.rs.set }} · primary <span class="mono">{{ oversight.rs.primary }}</span> · {{ oversight.rs.hosts|length }} members{% else %}<span class="red">unreachable</span>{% endif %}</dd>
+        {% if oversight.suspicious %}<dt>Flagged access</dt><dd>{% for s in oversight.suspicious %}<span class="chip me-1 mb-1">{{ s.full_name or 'unknown badge' }} · {{ s.denied_count }}</span>{% endfor %}</dd>{% endif %}
+      </dl>
+    </section>
+    {% endif %}
+  </div>
+</div>
+
+{% if stack %}
+<section class="mt-5" aria-label="Recent hand-overs">
+  <div class="section-head"><span class="num">05</span><h2>Custody, card by card</h2><span class="aside">the latest hand-overs on your cases</span></div>
+  {% set grads = {'STORAGE': 'linear-gradient(160deg,#9DB0C6,#4F6684)', 'ANALYSIS': 'linear-gradient(160deg,#C7B3CF,#6E5480)', 'COURT': 'linear-gradient(160deg,#D9A3BE,#A12F6E)',
+                  'TRANSPORT': 'linear-gradient(160deg,#A9C3C0,#4E6F6A)', 'RETURN': 'linear-gradient(160deg,#D8C3B0,#8A6A55)'} %}
+  <ol class="cardstack" data-cardstack>
+    {% for m in stack %}
+    <li style="--i: {{ loop.index0 }}"><a href="{{ url_for('evidence.detail', evidence_id=m.evidence_id) }}">
+      <div class="pic" style="--grad: {{ grads.get(m.purpose, 'linear-gradient(135deg,#3A4148,#11151A)') }}"><span class="hop">{{ m.evidence_id|evid }} · {{ m.purpose }}</span>{{ art(m.evidence_type) }}</div>
+      <div class="txt">
+        <span class="when">Handed over {{ m.received_at|dt('%d %b %Y, %H:%M') }} · {{ m.unit_name }}</span>
+        <h3>{{ m.title }}</h3>
+        <div class="route"><b>{{ m.from_name or 'Seizure' }}</b><span class="arrow"></span><b>{{ m.to_name }}</b></div>
+        <div class="foot"><span class="chip mono">{{ m.fir_no }}{% if m.item_no %} · item {{ m.item_no }}{% endif %}</span>
+          {% if m.acknowledged_at %}<span class="pill pill-ok">receipt acknowledged</span>{% else %}<span class="pill pill-warn">awaiting receipt</span>{% endif %}</div>
+      </div></a></li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
+<script>
+  // Greeting from the viewer's own clock: morning before 12:00, afternoon until 17:00, evening after.
+  (function () {
+    var h = new Date().getHours(), el = document.getElementById("greet");
+    if (el) el.textContent = h < 12 ? "Good morning" : (h < 17 ? "Good afternoon" : "Good evening");
+  })();
+</script>
+{% endblock %}

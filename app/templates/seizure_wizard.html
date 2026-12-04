@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% from "macros.html" import empty, art %}
+{% block title %}Register evidence{% endblock %}
+{% block content %}
+<section class="hero">
+  <div><p class="eyebrow">Register evidence</p><h1 class="display">Bag it. <em>Fingerprint it.</em> Seal it.</h1>
+    <p class="lede">Five short steps. Nothing is saved until the witness signs on the last step — then everything is saved together in <b>one transaction</b>: all of it, or none of it.</p></div>
+</section>
+{% if not cases %}
+{{ empty('No open investigation to register against', 'You must be on an open investigation team. Ask the lead officer to add you, or open a new investigation.') }}
+{% else %}
+<div x-data="wizard({{ preselect or 'null' }})" x-init="init()" style="max-width: 980px">
+  <ol class="stepper" aria-label="Progress">
+    <template x-for="(label, i) in labels" :key="i">
+      <li class="s" :class="{ on: step === i + 1, done: step > i + 1 }" :aria-current="step === i + 1 ? 'step' : null"><b x-text="'0' + (i + 1)"></b><span x-text="label"></span></li>
+    </template>
+  </ol>
+
+  <div class="note note-info mb-4" x-show="restored && !done" x-cloak><svg class="ico-sm"><use href="#i-dossier"/></svg>
+    <span>Your unfinished draft was restored (text fields only — files and passwords are never saved). <button type="button" class="btn btn-quiet btn-sm" @click="discard()">Start over</button></span></div>
+
+  <!-- 1 · investigation -->
+  <section x-show="step === 1 && !done">
+    <h2 class="title mb-3">Which investigation is this for?</h2>
+    <div class="field mb-3"><label for="cq">Find by FIR or title</label><input class="input" id="cq" x-model="caseQ" @input.debounce.250ms="findCases()" placeholder="e.g. CEN-118 or ‘trading app’"></div>
+    <div class="stack" role="radiogroup" aria-label="Investigations">
+      <template x-for="c in caseList" :key="c.case_id">
+        <label class="dossier" style="cursor:pointer" :style="caseId == c.case_id ? 'border-color: var(--amber); background: var(--amber-wash)' : ''">
+          <input type="radio" class="visually-hidden" name="case" :value="c.case_id" x-model.number="caseId" @change="pickCase(c)">
+          <div class="fir" x-text="c.fir_no"></div>
+          <div class="what"><h3 x-text="c.title"></h3><div class="meta"><span x-text="'Lead · ' + c.lead_name"></span><span class="mono" x-text="c.sections || ''"></span></div></div>
+          <div class="count"><div class="n" x-text="c.evidence_count"></div><div class="l">evidence</div></div>
+        </label>
+      </template>
+      <p class="muted small" x-show="!caseList.length">No open investigation on your team matches that.</p>
+    </div>
+    <div class="d-flex justify-content-end mt-4"><button class="btn btn-primary" :disabled="!caseId" @click="go(2)">Continue →</button></div>
+  </section>
+
+  <!-- 2 · the item -->
+  <section x-show="step === 2 && !done" x-cloak>
+    <h2 class="title mb-3">Describe the item</h2>
+    <div class="seg mb-4" role="group" aria-label="Kind of evidence">
+      <button type="button" :class="kind === 'PHYSICAL' && 'on'" @click="setKind('PHYSICAL')">Physical device or medium</button>
+      <button type="button" :class="kind === 'DIGITAL' && 'on'" @click="setKind('DIGITAL')">Digital file</button>
+    </div>
+    <div class="d-flex flex-wrap gap-2 mb-4" role="radiogroup" aria-label="Type">
+      <template x-for="t in types()" :key="t">
+        <button type="button" class="chip" style="padding: 10px 14px; display:flex; flex-direction:column; align-items:center; gap:4px; width:118px"
+                :style="etype === t ? 'border-color: var(--amber); color: var(--text); background: var(--amber-wash)' : ''" @click="etype = t" :aria-pressed="etype === t">
+          <svg class="art" viewBox="0 0 120 84" style="width:76px" aria-hidden="true"><use :href="'#t-' + t"/></svg><span x-text="TYPE_LABEL[t]"></span></button>
+      </template>
+    </div>
+    <div class="grid-form">
+      <div class="field c4"><label for="w-title">Short title</label><input class="input" id="w-title" x-model="title" maxlength="120" placeholder="e.g. Suspect's Redmi Note 12 (black)"><span class="hint" x-show="title && title.trim().length < 4" x-cloak>At least 4 characters.</span></div>
+      <div class="field c2"><label for="w-at">Seized at</label><input class="input" type="datetime-local" id="w-at" x-model="seizedAt" :max="nowLocal()"></div>
+      <div class="field c6"><label for="w-desc">Description</label><textarea class="input" id="w-desc" rows="3" x-model="description" maxlength="500" placeholder="Make, model, colour, identifying marks, condition at seizure."></textarea></div>
+      <div class="field c2"><label for="w-place">Place of seizure</label><input class="input" id="w-place" x-model="place" maxlength="200" placeholder="e.g. HSR Layout, Sector 2"></div>
+      <div class="field c2"><label for="w-sak">eSakshya ID <span class="hint">(optional)</span></label><input class="input mono" id="w-sak" x-model="sakshya" maxlength="16"></div>
+      <div class="field c2"><label for="w-bar">Malkhana barcode <span class="hint">(optional)</span></label><input class="input mono" id="w-bar" x-model="barcode" maxlength="32"></div>
+    </div>
+    <div class="d-flex justify-content-between mt-4"><button class="btn btn-ghost" @click="go(1)">← Back</button>
+      <button class="btn btn-primary" :disabled="!itemOk()" @click="go(3)">Continue →</button></div>
+  </section>
+
+  <!-- 3 · file + fingerprint, or seal -->
+  <section x-show="step === 3 && !done" x-cloak>
+    <template x-if="kind === 'DIGITAL'"><div>
+      <h2 class="title mb-1">Upload and fingerprint the file</h2>
+      <p class="muted small mb-3">Your browser takes a fingerprint (SHA-256) of the file. The server takes it again after upload — if the two differ, the file is refused.</p>
+      <label class="dropzone d-block" :class="over && 'over'" @dragover.prevent="over = true" @dragleave="over = false" @drop.prevent="over = false; pick($event.dataTransfer.files[0])">
+        <input type="file" class="visually-hidden" @change="pick($event.target.files[0])" accept="{{ accept }}">
+        <svg class="ico" style="width:34px;height:34px;color:var(--amber)"><use href="#i-vault"/></svg>
+        <div class="fw-semibold mt-2" x-text="file ? file.name : 'Drop the exported file here, or click to choose'"></div>
+        <div class="small muted" x-text="file ? CC.fmtSize(file.size) : 'Images, video, PDF, archives, disk images — up to {{ max_mb }} MB'"></div>
+      </label>
+      <div class="mt-3" x-show="hashing" x-cloak><div class="small muted mb-1">Fingerprinting… <span x-text="hashPct + '%'"></span></div><div class="bar"><div :style="'width:' + hashPct + '%'"></div></div></div>
+      <div class="cols cols-2 mt-4 align-items-center" x-show="sha" x-cloak>
+        <div class="d-flex gap-3 align-items-center"><span x-html="glyphSvg"></span>
+          <div class="min-w-0"><div class="label">SHA-256 (computed in your browser)</div><div class="hashline mono small" x-text="sha"></div></div></div>
+        <div class="note note-ok"><svg class="ico-sm"><use href="#i-fingerprint"/></svg><span>The file is stored encrypted. Its key is split into 5 parts given to 5 officers — any 3 of them together can open it.</span></div>
+      </div>
+      <h3 class="mt-5 mb-2" style="font: 600 1rem var(--sans)">Who holds the 5 key shares?</h3>
+      <p class="small muted">Five different officers. No one person can open the file alone.</p>
+      <div class="grid-form">
+        <template x-for="(h, i) in holders" :key="i">
+          <div class="field c2"><label :for="'h' + i" x-text="'Share ' + (i + 1)"></label>
+            <select class="select" :id="'h' + i" x-model.number="holders[i]">
+              <option value="">Choose officer…</option>
+              {% for o in holders %}<option value="{{ o.officer_id }}">{{ o.full_name }} · {{ o.role }}</option>{% endfor %}
+            </select></div>
+        </template>
+      </div>
+      <p class="small red mt-2" x-show="holdersFilled() && !holdersOk()" x-cloak>Each share must go to a different officer.</p>
+    </div></template>
+    <template x-if="kind === 'PHYSICAL'"><div>
+      <h2 class="title mb-1">Seal the item</h2>
+      <p class="muted small mb-3">Physical items have no file to fingerprint — they are protected by their seal. Each seal number can be used only once, and every receiver confirms the seal is intact.</p>
+      <div class="grid-form">
+        <div class="field c2"><label for="w-seal">Seal number</label><input class="input mono" id="w-seal" x-model="sealNo" maxlength="40" placeholder="e.g. CEN-SEAL-2026-0451"></div>
+        <div class="field c4"><label for="w-pack">Packaging <span class="hint">(required)</span></label><input class="input" id="w-pack" x-model="packaging" maxlength="120" placeholder="e.g. Faraday bag, tamper-evident bag #A2231"></div>
+        <div class="field c6"><label for="w-cond">Condition at seizure <span class="hint">(required)</span></label><textarea class="input" id="w-cond" rows="2" x-model="condition" maxlength="300" placeholder="Screen cracked, powered off, battery removed…"></textarea></div>
+      </div>
+    </div></template>
+    <div class="d-flex justify-content-between mt-4"><button class="btn btn-ghost" @click="go(2)">← Back</button>
+      <button class="btn btn-primary" :disabled="!stage3Ok()" @click="go(4)">Continue →</button></div>
+  </section>
+
+  <!-- 4 · witness -->
+  <section x-show="step === 4 && !done" x-cloak>
+    <h2 class="title mb-1">Witness signature</h2>
+    <p class="muted small mb-3">A second officer who was present signs with their <b>own</b> badge and password. The seizing officer cannot be their own witness — the database refuses it.</p>
+    <div class="grid-form" style="max-width: 560px" autocomplete="off">
+      <div class="field c3"><label for="w-badge">Witness badge number</label><input class="input mono" id="w-badge" x-model="witnessBadge" autocomplete="off" placeholder="e.g. KA-CEN-1042"></div>
+      <div class="field c3"><label for="w-pass">Witness password</label><input class="input" type="password" id="w-pass" x-model="witnessPassword" autocomplete="new-password"></div>
+    </div>
+    <p class="small red mt-2" x-show="witnessBadge && witnessBadge.trim().toUpperCase() === '{{ current_user.badge_no }}'" x-cloak>You cannot witness your own seizure.</p>
+    <div class="d-flex justify-content-between mt-4"><button class="btn btn-ghost" @click="go(3)">← Back</button>
+      <button class="btn btn-primary" :disabled="!witnessOk()" @click="go(5)">Review →</button></div>
+  </section>
+
+  <!-- 5 · review + commit -->
+  <section x-show="step === 5 && !done" x-cloak>
+    <h2 class="title mb-3">Review and register</h2>
+    <dl class="review">
+      <dt>Investigation</dt><dd><span class="mono" x-text="caseObj && caseObj.fir_no"></span> · <span x-text="caseObj && caseObj.title"></span></dd>
+      <dt>Item</dt><dd><span x-text="TYPE_LABEL[etype]"></span> · <b x-text="title"></b></dd>
+      <dt>Description</dt><dd x-text="description || '—'"></dd>
+      <dt>Seized</dt><dd><span x-text="seizedAt.replace('T', ' ')"></span> · <span x-text="place"></span></dd>
+      <template x-if="kind === 'DIGITAL'"><dt>File</dt></template><template x-if="kind === 'DIGITAL'"><dd><span x-text="file && file.name"></span> · <span x-text="file && CC.fmtSize(file.size)"></span><div class="hashline mono tiny" x-text="sha"></div></dd></template>
+      <template x-if="kind === 'PHYSICAL'"><dt>Seal</dt></template><template x-if="kind === 'PHYSICAL'"><dd><span class="mono" x-text="sealNo"></span> · <span x-text="packaging || '—'"></span></dd></template>
+      <dt>Witness</dt><dd class="mono" x-text="witnessBadge.toUpperCase()"></dd>
+    </dl>
+    <div class="txn mt-4" aria-live="polite">
+      <p class="label mb-2">What the transaction will write</p>
+      <ol class="checks">
+        <template x-for="(s, i) in txnSteps()" :key="i"><li :class="txnState(i)"><span class="d" x-text="i + 1"></span><span class="small" x-text="s"></span></li></template>
+      </ol>
+    </div>
+    <div class="mt-3" x-show="uploading" x-cloak><div class="small muted mb-1" x-text="uploadPct < 100 ? 'Uploading and encrypting… ' + uploadPct + '%' : 'Committing the transaction…'"></div><div class="bar"><div :style="'width:' + uploadPct + '%'"></div></div></div>
+    <div class="note note-bad mt-3" x-show="error" x-cloak role="alert"><span><b>Rolled back — nothing was saved.</b> <span x-text="error"></span></span></div>
+    <div class="d-flex justify-content-between mt-4"><button class="btn btn-ghost" :disabled="uploading" @click="go(4)">← Back</button>
+      <button class="btn btn-primary btn-lg" :disabled="uploading" @click="submit()"><svg><use href="#i-seal"/></svg> Register — one transaction</button></div>
+  </section>
+
+  <!-- done -->
+  <section x-show="done" x-cloak>
+    <div class="d-flex gap-4 align-items-center flex-wrap">
+      <svg class="tick go" viewBox="0 0 26 26" style="width:64px;height:64px"><circle cx="13" cy="13" r="12"/><path d="M7 13.5l4 4 8-9"/></svg>
+      <div><p class="eyebrow mb-1">Committed</p><div class="serif" style="font-size: 3.4rem; line-height: 1" x-text="result && CC.evid(result.evidence_id)"></div>
+        <p class="lede mb-0">Registered and witnessed by <b x-text="result && result.witness"></b>. The ledger worker will chain it into MongoDB within seconds.</p></div>
+    </div>
+    <template x-if="result && result.sha256"><div class="note mt-4" :class="result.hash_match ? 'note-ok' : 'note-warn'"><span x-text="result.hash_match ? 'Browser and server SHA-256 fingerprints match.' : 'The server computed the fingerprint (no browser hash was sent).'"></span></div></template>
+
+    <template x-if="shares.length"><div class="panel mt-4" role="region" aria-label="Key shares">
+      <div class="panel-title"><h3>Hand out the key shares</h3><span class="small muted" x-text="'Holder ' + (shareIdx + 1) + ' of ' + shares.length"></span></div>
+      <div class="note note-warn mb-3"><span>Each share is shown <b>once</b> and never stored — only its hash is. Copy or download it for the named holder, then continue. Any 3 of 5 shares decrypt the file; 2 cannot.</span></div>
+      <template x-for="(s, i) in shares" :key="s.index"><div class="share" x-show="i === shareIdx">
+        <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+          <div><span class="label">Share <span x-text="s.index"></span> for</span><div class="fw-semibold" x-text="s.holder_name"></div></div>
+          <div class="d-flex gap-2"><button class="btn btn-ghost btn-sm" type="button" @click="copyShare(s)">Copy</button><button class="btn btn-ghost btn-sm" type="button" @click="downloadShare(s)">Download slip</button></div>
+        </div>
+        <div class="share-code" x-text="s.share"></div></div></template>
+      <div class="d-flex justify-content-between mt-3 align-items-center"><span class="small muted" x-text="shareIdx < shares.length - 1 ? 'The share disappears when you continue.' : 'Last share.'"></span>
+        <button class="btn btn-primary" type="button" @click="nextShare()" x-text="shareIdx < shares.length - 1 ? 'Handed over — next holder' : 'All shares handed over'"></button></div>
+    </div></template>
+    <div class="d-flex gap-2 mt-4" x-show="!shares.length">
+      <a class="btn btn-primary" :href="result && ('/evidence/' + result.evidence_id)">Open the evidence dossier →</a>
+      <button class="btn btn-ghost" type="button" @click="discard()">Register another item</button>
+    </div>
+  </section>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>window.WIZ = {{ {'cases': cases_json, 'types': TYPE_LABEL, 'me': current_user.badge_no}|tojson }};</script>
+<script src="{{ url_for('static', filename='vendor/hashwasm/sha256.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/wizard.js') }}"></script>
+{% endblock %}

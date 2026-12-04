@@ -1,0 +1,17 @@
+{% from "macros.html" import empty, pager, pill, integrity, art %}
+<div class="htmx-indicator">{% for i in range(5) %}<div class="skeleton mb-2" style="height: 64px"></div>{% endfor %}</div>
+<div class="hide-loading">
+{% if rows %}
+<p class="small muted">{{ total }} result{{ '' if total == 1 else 's' }}</p>
+<ul class="rows">{% for r in rows %}
+  <li><a class="row row-link w-100" style="border: 0; padding: 10px 6px" href="{{ url_for('evidence.detail', evidence_id=r.evidence_id) }}">
+    <span style="width: 64px; flex: none">{{ art(r.evidence_type) }}</span>
+    <span class="row-main"><span class="mono tiny amber d-block">{{ r.evidence_id|evid }} · {{ r.fir_no }}</span>
+      <span class="d-block truncate">{{ r.title or r.description }}</span>
+      <span class="tiny muted d-block">{{ TYPE_LABEL.get(r.evidence_type, r.evidence_type) }} · seized {{ r.seized_at|dt('%d %b %Y') }}{% if r.current_holder_name %} · with {{ r.current_holder_name }}{% endif %}{% if r.sha256 %} · <span class="mono">{{ r.sha256[:12] }}…</span>{% endif %}</span></span>
+    <span class="d-flex flex-column align-items-end gap-1">{{ pill(r.status) }}{{ integrity(r.integrity_status, r.last_check_at) }}</span></a></li>
+{% endfor %}</ul>
+{% if pages > 1 %}{{ pager(f.page, pages, total, 'items') }}{% endif %}
+{% elif searched %}{{ empty('No matching items', 'Try a shorter keyword or clear a filter. Evidence IDs look like EV-0012.', 'search') }}
+{% else %}{{ empty('Search the evidence you can see', 'Type an evidence ID, a hash prefix, FIR number, file name or place.', 'search') }}{% endif %}
+</div>

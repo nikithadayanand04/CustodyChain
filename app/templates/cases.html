@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Investigations{% endblock %}
+{% block content %}
+<section class="hero">
+  <div><p class="eyebrow">Case dossiers</p><h1 class="display">Investigations</h1>
+    <p class="lede">Every case (FIR) you work on, with its evidence and latest movement. You only see the cases you are part of.</p></div>
+  <div class="d-flex flex-column align-items-start gap-3">
+    <div class="d-flex gap-4">
+      {% for k, lbl in [('OPEN', 'open'), ('UNDER_TRIAL', 'under trial'), ('CLOSED', 'closed')] %}
+      <div><div class="serif" style="font-size: 2.6rem; line-height: 1">{{ counts.get(k, 0) }}</div><div class="small muted">{{ lbl }}</div></div>
+      {% endfor %}
+    </div>
+    {% if current_user.role in ('IO', 'ADMIN') %}
+    <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#openCase"><svg><use href="#i-dossier"/></svg> Open investigation</button>
+    {% endif %}
+  </div>
+</section>
+
+<form class="filters" hx-get="{{ url_for('cases.index') }}" hx-target="#case-rows" hx-push-url="true"
+      hx-trigger="change, keyup changed delay:300ms from:input[name=q]" hx-indicator="#case-rows">
+  <div class="field grow"><label for="q">Search</label><input class="input" id="q" name="q" value="{{ f.q }}" placeholder="FIR, title, lead officer or section (e.g. 66D)"></div>
+  <div class="field"><label for="status">Status</label><select class="select" id="status" name="status">
+    <option value="">All</option>{% for k, l in [('OPEN', 'Open'), ('UNDER_TRIAL', 'Under trial'), ('CLOSED', 'Closed')] %}<option value="{{ k }}" {{ 'selected' if f.status == k }}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="from">Registered from</label><input class="input" type="date" id="from" name="from" value="{{ f['from'] }}"></div>
+  <div class="field"><label for="to">to</label><input class="input" type="date" id="to" name="to" value="{{ f.to }}"></div>
+  <div class="field"><label for="sort">Sort by</label><select class="select" id="sort" name="sort">
+    {% for k, l in [('activity', 'Latest activity'), ('registered', 'Registration date'), ('fir', 'FIR number'), ('evidence', 'Evidence count'), ('title', 'Title')] %}<option value="{{ k }}" {{ 'selected' if f.sort == k }}>{{ l }}</option>{% endfor %}</select></div>
+</form>
+<div id="case-rows">{% include "partials/case_rows.html" %}</div>
+
+{% if current_user.role in ('IO', 'ADMIN') %}
+<div class="modal fade" id="openCase" tabindex="-1" aria-labelledby="openCaseTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <form class="modal-content" method="post" action="{{ url_for('cases.create') }}" x-data="{ fir: '', title: '' }">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header"><div><p class="eyebrow mb-1">New case</p><h2 class="title" id="openCaseTitle" style="font-size:2rem">Open an investigation</h2></div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body grid-form">
+        <div class="field c2"><label for="fir_no">FIR number</label><input class="input mono" id="fir_no" name="fir_no" x-model="fir" required maxlength="30" placeholder="CEN-150/2026">
+          <span class="hint">Each FIR number can be used only once per station.</span></div>
+        <div class="field c4"><label for="ctitle">Title</label><input class="input" id="ctitle" name="title" x-model="title" required minlength="5" maxlength="200" placeholder="e.g. Fake trading app investment fraud"></div>
+        <div class="field c6"><label for="summary">Summary</label><textarea class="input" id="summary" name="summary" rows="3" maxlength="600" placeholder="What happened, who complained, what is being investigated."></textarea></div>
+        <div class="field c2"><label for="registered_on">Registered on</label><input class="input" type="date" id="registered_on" name="registered_on" value="{{ today.isoformat() }}" max="{{ today.isoformat() }}" required></div>
+        <div class="field c4"><label for="lead">Lead investigating officer</label><select class="select" id="lead" name="lead_officer_id">
+          {% for o in officers %}<option value="{{ o.officer_id }}" {{ 'selected' if o.officer_id == current_user.officer_id }}>{{ o.full_name }} · {{ o.badge_no }}</option>{% endfor %}</select></div>
+        <div class="field c6"><label>Sections of law <span class="hint">(case_section — the 1NF fix for the register's multi-valued column)</span></label>
+          <div class="d-flex flex-wrap gap-2">{% for s in sections %}<label class="chip check"><input type="checkbox" name="sections" value="{{ s.section_code }}"> <span class="tag-act">{{ s.act }}</span> {{ s.section_code.split('-')[-1] }} · {{ s.title[:38] }}</label>{% endfor %}</div></div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary" :disabled="fir.trim().length < 3 || title.trim().length < 5">Open investigation</button></div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

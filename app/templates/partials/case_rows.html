@@ -1,0 +1,14 @@
+{% from "macros.html" import pill, empty %}
+<div class="htmx-indicator py-3">{% for i in range(4) %}<div class="skeleton mb-3" style="height: 72px"></div>{% endfor %}</div>
+<div class="hide-loading">
+{% for c in cases %}
+<a class="dossier" href="{{ url_for('cases.detail', case_id=c.case_id) }}">
+  <div class="fir">{{ c.fir_no }}<small>{{ c.unit_name }}</small></div>
+  <div class="what"><h3>{{ c.title }}</h3>
+    <div class="meta">{{ pill(c.status) }}<span>Lead · {{ c.lead_name }}</span><span>Registered {{ c.registered_on|dt('%d %b %Y') }}</span>
+      {% if c.sections %}<span class="mono">{{ c.sections }}</span>{% endif %}
+      <span>Last activity · {{ c.last_activity|dt('%d %b, %H:%M') if c.last_activity else 'none yet' }}</span></div></div>
+  <div class="count"><div class="n">{{ c.evidence_count }}</div><div class="l">evidence</div></div>
+</a>
+{% else %}{{ empty('No investigations match', 'Clear the filters, or open a new investigation if you are an investigating officer.', 'search') }}{% endfor %}
+</div>

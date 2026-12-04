@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<section class="hero">
+  <div><p class="eyebrow">Audit trail</p><h1 class="display">Every view. <em>Every refusal.</em></h1>
+    <p class="lede">Every page view, download, hand-over and refused attempt is recorded here. Nobody can edit or delete these entries — the database blocks it.</p></div>
+  <div class="d-flex flex-column gap-2 align-items-start">
+    <a class="btn btn-ghost" href="{{ url_for('audit_bp.export_csv', **args.to_dict()) }}">Export CSV</a>
+    <a class="btn btn-ghost" href="{{ url_for('audit_bp.export_ledger') }}">Export ledger (offline verify)</a>
+  </div>
+</section>
+<form class="filters" hx-get="{{ url_for('audit_bp.index') }}" hx-target="#audit-rows" hx-push-url="true"
+      hx-trigger="change, keyup changed delay:400ms from:input[type=text]" hx-indicator="#audit-rows">
+  <div class="field grow"><label for="officer">Officer (badge or name)</label><input class="input" type="text" id="officer" name="officer" value="{{ args.officer or '' }}"></div>
+  <div class="field"><label for="action">Action</label><input class="input mono" type="text" id="action" name="action" value="{{ args.action or '' }}" placeholder="e.g. TRANSFER"></div>
+  <div class="field"><label for="outcome">Outcome</label><select class="select" id="outcome" name="outcome"><option value="">Any</option><option value="OK" {{ 'selected' if args.outcome == 'OK' }}>OK</option><option value="DENIED" {{ 'selected' if args.outcome == 'DENIED' }}>Denied</option></select></div>
+  <div class="field"><label for="evid">Evidence no.</label><input class="input" type="text" id="evid" name="evidence_id" value="{{ args.evidence_id or '' }}" inputmode="numeric" style="width: 110px"></div>
+  <div class="field"><label for="afrom">From</label><input class="input" type="date" id="afrom" name="from" value="{{ args['from'] or '' }}"></div>
+  <div class="field"><label for="ato">To</label><input class="input" type="date" id="ato" name="to" value="{{ args.to or '' }}"></div>
+</form>
+<div id="audit-rows">{% include "partials/audit_rows.html" %}</div>
+{% endblock %}

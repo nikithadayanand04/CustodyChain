@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Role guide{% endblock %}
+{% block content %}
+{% set icons = {
+  'IO': '<circle cx="50" cy="28" r="14"/><path d="M22 84c2-18 14-28 28-28s26 10 28 28"/><path d="M38 50l12 8 12-8"/>',
+  'CUSTODIAN': '<rect x="16" y="30" width="68" height="52" rx="4"/><path d="M16 46h68M40 30V18h20v12"/><circle cx="50" cy="62" r="7"/>',
+  'ANALYST': '<path d="M38 12h24M42 12v26L22 78a6 6 0 0 0 5 9h46a6 6 0 0 0 5-9L58 38V12"/><path d="M30 64h40"/>',
+  'COURT': '<path d="M50 12v70M28 82h44"/><path d="M18 30h64"/><path d="M26 30l-12 26h24zM74 30l-12 26h24z"/>',
+  'AUDITOR': '<rect x="20" y="12" width="52" height="70" rx="4"/><path d="M32 30h28M32 44h28M32 58h16"/><circle cx="70" cy="70" r="12"/><path d="M79 79l8 8"/>',
+  'ADMIN': '<circle cx="50" cy="50" r="12"/><path d="M50 14v12M50 74v12M14 50h12M74 50h12M24 24l9 9M67 67l9 9M24 76l9-9M67 33l9-9"/>'} %}
+<section class="hero">
+  <div><p class="eyebrow">Role guide · demo accounts</p><h1 class="display">One badge per role, <em>one view each.</em></h1>
+    <p class="lede">CustodyChain shows every officer only what their role allows. Use these demonstration accounts to see the system through each pair of eyes. Every account uses the password <b class="mono">{{ password }}</b>.</p></div>
+</section>
+
+{% if accounts %}
+<section class="shelf-room" data-shelf aria-label="Demo accounts shelf">
+  <div class="window" aria-hidden="true"></div><div class="dust" aria-hidden="true"></div>
+  <div class="shelf-head">
+    <div class="shelf-pills" role="group" aria-label="Filter roles">
+      {% for k, l in groups %}<button type="button" data-filter="{{ k }}" class="{{ 'on' if k == 'all' }}" aria-pressed="{{ 'true' if k == 'all' else 'false' }}">{{ l }}</button>{% endfor %}
+    </div>
+    <div class="shelf-title">The <em>Roles</em> Shelf</div>
+    <div class="shelf-sub">Pick a role · drag, swipe or use ← → · Enter opens the sign-in page with that badge</div>
+  </div>
+  <div class="shelf" role="listbox" aria-label="Roles">
+    {% for a in accounts %}
+    <div class="book" role="option" data-slug="role-{{ a.role|lower }}" data-no="{{ a.no }}" data-kind="Account" data-title="{{ a.label }} — {{ a.name }}"
+         data-text="Badge {{ a.badge }} · password {{ password }}. Sees: {{ a.sees|join('; ') }}." data-unit="{{ a.badge }}"
+         data-group="{{ a.group }}" data-href="{{ url_for('guide.use', badge=a.badge) }}" aria-label="{{ a.label }}: {{ a.name }}, badge {{ a.badge }}"
+         style="--bc: {{ a.bc }}; --ink: {{ a.ink }}; --h: {{ a.h }}px; --t: 54px; --w: 230px">
+      <div class="sp"><span class="no">{{ a.no }}</span><span class="t">{{ a.label }}</span><span class="pub">CC<br>ROLE</span></div>
+      <div class="cv"><span class="pub">ACCOUNT {{ a.no }} · {{ a.badge }}</span><h4 class="mt-2">{{ a.label }}</h4><span class="by">{{ a.name }}</span>
+        <svg viewBox="0 0 100 92" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ icons[a.role]|safe }}</svg>
+        <span class="pub">{{ a.cases }} CASE{{ '' if a.cases == 1 else 'S' }} VISIBLE</span></div>
+      <div class="bk"></div><div class="tp"></div>
+    </div>
+    {% endfor %}
+    <div class="plank" aria-hidden="true"></div>
+  </div>
+  <div class="shelf-arrows" aria-hidden="true"><button type="button" data-step="-1" tabindex="-1">‹</button><button type="button" data-step="1" tabindex="-1">›</button></div>
+  <div class="shelf-foot">
+    <div class="cap"><span class="badge-no">01</span><div class="min-w-0"><small class="cap-k">Account</small><span class="cap-t">—</span><p class="cap-p"></p></div></div>
+    <a class="open" href="#">Sign in as · <b>badge</b> →</a>
+  </div>
+</section>
+
+<div class="section-head"><span class="num">≡</span><h2>All accounts</h2><span class="aside">what each one can see and do</span></div>
+<div class="lab-index">
+  {% for a in accounts %}
+  <div class="lab-mod" style="--d: {{ loop.index0 * 0.05 }}s">
+    <span class="no">{{ a.no }}</span>
+    <div class="min-w-0">
+      <h3>{{ a.label }} <span class="muted small fw-normal">· {{ a.name }}, {{ a.unit }}{% if a.district %} · {{ a.district }} district{% endif %}</span></h3>
+      <p class="mono small mb-2">Badge <b>{{ a.badge }}</b> · Password <b>{{ password }}</b> · {{ a.cases }} case{{ '' if a.cases == 1 else 's' }} visible</p>
+      <p class="small mb-1"><b>Menu:</b> {{ a.menu|join(' · ') }}</p>
+      <p class="small mb-1"><b>Can see:</b> {{ a.sees|join('; ') }}.</p>
+      <p class="small mb-2"><b>Can do:</b> {{ a.does|join('; ') }}.</p>
+      <a class="unit" href="{{ url_for('guide.use', badge=a.badge) }}">SIGN IN AS {{ a.badge }} →</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<p class="small muted mt-4">These are demonstration accounts created by the seed script. A role only decides which pages appear; the database checks every action again inside the stored procedures, so hiding a button is never the only protection.</p>
+{% else %}
+<div class="note note-info"><div>The demonstration accounts have not been created yet. Run <span class="mono">python scripts/seed.py</span>.</div></div>
+{% endif %}
+{% endblock %}

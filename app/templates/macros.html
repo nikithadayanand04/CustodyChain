@@ -1,0 +1,112 @@
+{# CustodyChain UI macros #}
+
+{% macro pill(status) -%}
+{% set map = {'SEALED_PENDING': ('Sealed', 'seal'), 'ACTIVE': ('Active', 'ok'), 'IN_COURT': ('In court', 'court'),
+              'DISPOSED': ('Disposed', 'muted'), 'OPEN': ('Open', 'ok'), 'UNDER_TRIAL': ('Under trial', 'court'),
+              'CLOSED': ('Closed', 'muted'), 'PENDING': ('Pending', 'warn'), 'APPROVED': ('Approved', 'ok'),
+              'REJECTED': ('Rejected', 'bad'), 'OK': ('OK', 'ok'), 'DENIED': ('Denied', 'bad'), 'PASS': ('Pass', 'ok'),
+              'FAIL': ('Fail', 'bad')} %}
+{% set v = map.get(status, ((status or '—')|replace('_', ' ')|title, 'muted')) %}
+<span class="pill pill-{{ v[1] }}">{{ v[0] }}</span>
+{%- endmacro %}
+
+{% macro integrity(status, at=None) -%}
+{% set v = INTEGRITY_LABEL.get(status, (status, 'muted')) %}
+<span class="pill pill-{{ v[1] }}" {% if at %}title="Last checked {{ at|dt }}"{% endif %}>{{ v[0] }}</span>
+{%- endmacro %}
+
+{% macro avatar(name, cls='') -%}
+{% set parts = (name or '?').replace('.', ' ').split() %}
+<span class="avatar {{ cls }}" aria-hidden="true">{{ ((parts[-2][0] if parts|length > 1 else '') ~ parts[-1][0])|upper }}</span>
+{%- endmacro %}
+
+{% macro art(type) -%}
+<svg class="art" viewBox="0 0 120 84" aria-hidden="true"><use href="#t-{{ type }}"/></svg>
+{%- endmacro %}
+
+{% macro hash(h, short=False) -%}
+{% if h %}<span class="fp" title="{{ h }}">{{ h|glyph(34, 'glyph glyph-sm') }}<span class="hashline">{% if short %}<b>{{ h[:10] }}</b>…{{ h[-6:] }}{% else %}<b>{{ h[:16] }}</b>{{ h[16:] }}{% endif %}</span></span>
+{% else %}<span class="muted small">No digital fingerprint — physical item</span>{% endif %}
+{%- endmacro %}
+
+{% macro tile(e) -%}
+<a class="tile" href="{{ url_for('evidence.detail', evidence_id=e.evidence_id) }}">
+  <div class="tile-stage">
+    <div class="corner"><span class="tile-id">{{ e.evidence_id|evid }}</span>
+      <span class="lock">{% if e.kind == 'DIGITAL' %}<i class="bi bi-lock-fill"></i> AES-256{% else %}<svg class="ico-sm"><use href="#i-seal"/></svg> SEALED{% endif %}</span></div>
+    {{ art(e.evidence_type) }}
+    {% if e.status == 'SEALED_PENDING' %}<div class="tape"><span>AWAITING WITNESS</span></div>{% endif %}
+    {% if e.sha256 %}<span class="tile-glyph">{{ e.sha256|glyph(30, 'glyph') }}</span>{% endif %}
+  </div>
+  <div class="tile-body">
+    <span class="tile-title truncate">{{ e.title or e.description }}</span>
+    <span class="small muted truncate">{{ TYPE_LABEL.get(e.evidence_type, e.evidence_type) }} · {{ e.fir_no }}{% if e.item_no %} · item {{ e.item_no }}{% endif %}</span>
+    <div class="tile-meta"><span class="truncate">{{ e.current_holder_name or ('Encrypted file' if e.kind == 'DIGITAL' else '—') }}</span>{{ integrity(e.integrity_status, e.last_check_at) }}</div>
+  </div>
+</a>
+{%- endmacro %}
+
+{% macro empty(title, text, art_kind='bag') -%}
+<div class="empty">
+  <svg viewBox="0 0 140 100" aria-hidden="true">
+    {% if art_kind == 'search' %}
+    <circle cx="60" cy="46" r="26" fill="none" stroke="var(--line-strong)" stroke-width="3"/><path d="M80 66l24 24" stroke="var(--amber)" stroke-width="5" stroke-linecap="round"/>
+    <path d="M46 46h28M60 32v28" stroke="var(--faint)" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 5"/>
+    {% elif art_kind == 'shield' %}
+    <path d="M70 10l30 11v22c0 20-13 34-30 41-17-7-30-21-30-41V21z" fill="none" stroke="var(--line-strong)" stroke-width="3"/>
+    <path d="M56 47l10 10 20-22" fill="none" stroke="var(--teal)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    {% elif art_kind == 'chain' %}
+    <circle cx="30" cy="50" r="10" fill="none" stroke="var(--line-strong)" stroke-width="3"/><circle cx="70" cy="30" r="10" fill="none" stroke="var(--amber)" stroke-width="3"/><circle cx="110" cy="60" r="10" fill="none" stroke="var(--line-strong)" stroke-width="3"/>
+    <path d="M39 45l22-10M79 35l22 20" stroke="var(--faint)" stroke-width="2" stroke-dasharray="4 5"/>
+    {% else %}
+    <path d="M36 30h68l-6 58H42z" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M30 22h80v10H30z" fill="var(--amber)" opacity=".85"/><path d="M38 22l8 10M54 22l8 10M70 22l8 10M86 22l8 10M102 22l6 8" stroke="#0b0b0b" stroke-width="3"/>
+    <rect x="58" y="52" width="24" height="16" rx="3" fill="none" stroke="var(--faint)" stroke-width="2"/>
+    {% endif %}
+  </svg>
+  <h3>{{ title }}</h3><p class="mb-0 small">{{ text }}</p>
+</div>
+{%- endmacro %}
+
+{% macro ptree(nodes, current_id, depth=0) -%}
+<ul class="rows" style="padding-left: {{ 0 if depth == 0 else 28 }}px">
+  {% for n in nodes %}
+  <li style="border:0; padding: 6px 0; display:block">
+    <a class="row row-link" href="{{ url_for('evidence.detail', evidence_id=n.evidence_id) }}" style="padding: 10px 12px; border: 1px solid {{ 'var(--amber)' if n.evidence_id == current_id else 'var(--line-soft)' }}; border-radius: 10px; background: var(--surface)">
+      <span style="width:54px; flex:none">{{ art(n.evidence_type) }}</span>
+      <span class="row-main"><span class="row-title d-block">{{ n.evidence_id|evid }} · {{ TYPE_LABEL.get(n.evidence_type, n.evidence_type) }}</span>
+        <span class="row-sub d-block truncate">{{ n.description }}</span></span>
+      {% if n.sha256 %}{{ n.sha256|glyph(30, 'glyph') }}{% else %}<span class="chip">physical</span>{% endif %}
+    </a>
+    {% if n.children %}{{ ptree(n.children, current_id, depth + 1) }}{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{%- endmacro %}
+
+{% macro pager(page, pages, total, label='items') -%}
+<div class="pager"><span>{{ total }} {{ label }} · page {{ page }} of {{ pages }}</span>
+  <span class="d-flex gap-2">
+    {% if page > 1 %}<a class="btn btn-ghost btn-sm" href="?{{ request.args.to_dict()|merge_page(page - 1) }}">← Previous</a>{% endif %}
+    {% if page < pages %}<a class="btn btn-ghost btn-sm" href="?{{ request.args.to_dict()|merge_page(page + 1) }}">Next →</a>{% endif %}
+  </span></div>
+{%- endmacro %}
+
+{% macro activity_mark(kind) -%}
+{% set m = {'REGISTERED': ('i-register', 'amber'), 'TRANSFER': ('i-chain', 'amber'), 'ACKNOWLEDGED': ('i-seal', 'teal'),
+            'VERIFIED': ('i-shield', 'teal'), 'CORRECTION_REQUESTED': ('i-approve', ''), 'CORRECTION_APPROVED': ('i-approve', 'teal'),
+            'CORRECTION_REJECTED': ('i-approve', 'red'), 'COURT_SUBMITTED': ('i-dossier', 'amber')} %}
+{% set v = m.get(kind, ('i-desk', '')) %}
+<span class="mark {{ v[1] }}"><svg><use href="#{{ v[0] }}"/></svg></span>
+{%- endmacro %}
+
+{% macro activity_text(a) -%}
+{% if a.kind == 'REGISTERED' %}<b>{{ a.officer_name }}</b> registered <a href="{{ url_for('evidence.detail', evidence_id=a.evidence_id) }}">{{ a.evidence_id|evid }}</a> — {{ a.detail }}
+{% elif a.kind == 'TRANSFER' %}<b>{{ a.officer_name }}</b> handed <a href="{{ url_for('evidence.detail', evidence_id=a.evidence_id) }}">{{ a.evidence_id|evid }}</a> to <b>{{ a.counterpart }}</b> for {{ a.detail|lower }}
+{% elif a.kind == 'ACKNOWLEDGED' %}<b>{{ a.officer_name }}</b> acknowledged receipt of <a href="{{ url_for('evidence.detail', evidence_id=a.evidence_id) }}">{{ a.evidence_id|evid }}</a> — {{ a.detail }}
+{% elif a.kind == 'VERIFIED' %}<b>{{ a.officer_name }}</b> verified <a href="{{ url_for('evidence.detail', evidence_id=a.evidence_id) }}">{{ a.evidence_id|evid }}</a> — {{ a.detail }}
+{% elif a.kind == 'CORRECTION_REQUESTED' %}<b>{{ a.officer_name }}</b> requested a correction to <span class="mono small">{{ a.detail }}</span>
+{% elif a.kind.startswith('CORRECTION_') %}<b>{{ a.officer_name }}</b> {{ a.kind[11:]|lower }} a correction to <span class="mono small">{{ a.detail }}</span>
+{% elif a.kind == 'COURT_SUBMITTED' %}<b>{{ a.officer_name }}</b> submitted <a href="{{ url_for('evidence.detail', evidence_id=a.evidence_id) }}">{{ a.evidence_id|evid }}</a> to {{ a.counterpart }} ({{ a.detail }})
+{% else %}{{ a.kind }} {{ a.detail }}{% endif %}
+{%- endmacro %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "macros.html" import pill, avatar %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<section class="hero">
+  <div><p class="eyebrow">Officer profile</p><h1 class="title">{{ me.full_name }}</h1>
+    <p class="lede">{{ me.designation }} · {{ me.unit_name }} · <span class="mono">{{ me.badge_no }}</span></p></div>
+  <div class="d-flex align-items-center gap-3">{{ avatar(me.full_name, 'lg') }}<span class="pill pill-ok">{{ current_user.role_label }}</span></div>
+</section>
+<div class="cols cols-2">
+  <form class="panel" method="post" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="panel-title"><h3>Change password</h3></div>
+    <div class="stack">
+      <div class="field"><label for="current">Current password</label><input class="input" type="password" id="current" name="current" required autocomplete="current-password"></div>
+      <div class="field"><label for="new">New password</label><input class="input" type="password" id="new" name="new" required minlength="8" autocomplete="new-password"><span class="hint">Use {{ rule }}. Stored only as a bcrypt hash.</span></div>
+      <div class="field"><label for="again">Repeat new password</label><input class="input" type="password" id="again" name="again" required minlength="8" autocomplete="new-password"></div>
+      <div><button class="btn btn-primary">Change password</button></div>
+    </div>
+  </form>
+  <div class="panel">
+    <div class="panel-title"><h3>Your recent activity</h3></div>
+    <ul class="rows">{% for a in recent %}
+      <li><span class="row-main"><span class="row-title mono small">{{ a.action }}</span><span class="row-sub d-block">{{ a.at|dt }}{% if a.detail %} · {{ a.detail }}{% endif %}</span></span>{{ pill(a.outcome) }}</li>
+    {% else %}<li class="muted small">No activity recorded yet.</li>{% endfor %}</ul>
+  </div>
+</div>
+{% endblock %}

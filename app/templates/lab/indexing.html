@@ -1,0 +1,31 @@
+{% extends "lab/_module.html" %}
+{% block module %}
+<div x-data="indexLab()" x-init="run()">
+  <div class="lab-bar">
+    <div class="field"><label for="io">Officer id to look up</label>
+      <select id="io" class="select" x-model="officer">{% for o in officers %}<option value="{{ o }}" {{ 'selected' if o == 42 }}>{{ o }}</option>{% endfor %}</select></div>
+    <button class="btn btn-primary" @click="run()" :disabled="busy" x-text="busy ? 'Running EXPLAIN ANALYZE…' : 'Run the three plans'"></button>
+    <span class="small muted">Table <span class="mono">lab_access_bench</span> · composite B-tree index <span class="mono">ix_bench_officer_at (officer_id, at)</span></span>
+  </div>
+  <template x-if="error"><div class="note note-bad" x-text="error"></div></template>
+  <div class="metrics mb-4" x-show="r">
+    <div class="metric"><div class="n" x-text="r ? r.table_rows.toLocaleString() : ''"></div><div class="l">rows in the table</div></div>
+    <div class="metric"><div class="n teal" x-text="r ? r.indexed.rows_examined : ''"></div><div class="l">rows read with the index</div></div>
+    <div class="metric"><div class="n red" x-text="r ? (r.full_scan.rows_examined || 0).toLocaleString() : ''"></div><div class="l">rows read by the full scan</div></div>
+    <div class="metric"><div class="n amber" x-text="r ? speedup() + '×' : ''"></div><div class="l">faster with the index (median of 7 runs)</div></div>
+  </div>
+  <div class="stack" style="gap: 14px" x-show="r">
+    <template x-for="k in ['indexed', 'full_scan', 'prefix']" :key="k">
+      <div class="panel">
+        <div class="panel-title"><h3 x-text="{indexed: 'Index lookup — FORCE INDEX', full_scan: 'Full table scan — IGNORE INDEX', prefix: 'Filter on the 2nd index column only (leftmost-prefix rule)'}[k]"></h3>
+          <span class="pill" :class="r && r[k].access_type === 'ALL' ? 'pill-bad' : 'pill-ok'" x-text="r ? 'access: ' + r[k].access_type + (r[k].key ? ' · key ' + r[k].key : '') : ''"></span></div>
+        <div class="meter"><span class="mono small" x-text="r ? r[k].median_ms + ' ms' : ''"></span><div class="track"><div class="fill" :class="{slow: k !== 'indexed'}" :style="'width:' + pct(k) + '%'"></div></div><span class="small muted" x-text="r ? (r[k].rows_examined || 0).toLocaleString() + ' rows' : ''"></span></div>
+        <pre class="plan mt-2 mb-1" x-text="r ? r[k].sql : ''"></pre>
+        <button class="btn btn-quiet btn-sm" @click="showPlan = showPlan === k ? '' : k" x-text="showPlan === k ? 'Hide EXPLAIN ANALYZE' : 'Show EXPLAIN ANALYZE'"></button>
+        <pre class="plan mt-2" x-show="showPlan === k" x-text="r ? r[k].tree : ''"></pre>
+      </div>
+    </template>
+    <p class="small muted">Timings are measured on this machine for this run; they vary between runs. Rows-examined comes from MySQL's own <span class="mono">EXPLAIN ANALYZE</span> output.</p>
+  </div>
+</div>
+{% endblock %}

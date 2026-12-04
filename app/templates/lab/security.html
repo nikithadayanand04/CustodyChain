@@ -1,0 +1,27 @@
+{% extends "lab/_module.html" %}
+{% block module %}
+<div x-data="securityLab()">
+  <div class="concept" style="grid-template-columns: repeat(3, 1fr)">
+    <div class="lit"><b>1</b><p><strong>Passwords</strong> are never stored — only a bcrypt hash. Five wrong tries lock the account for 15 minutes.</p></div>
+    <div class="lit"><b>2</b><p><strong>Roles</strong> — each officer has one role (IO, analyst, custodian, court, auditor, admin) and sees only what that role allows.</p></div>
+    <div class="lit"><b>3</b><p><strong>GRANT</strong> — the website&rsquo;s own MySQL account may only run our stored procedures and read our views. It cannot change tables directly.</p></div>
+  </div>
+
+  <div class="section-head"><span class="num">1</span><h2>What each role may do</h2></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Action</th>{% for r, label in role_labels.items() %}<th class="text-center">{{ label }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for act, allowed in permissions %}<tr><td class="small">{{ act.split(' (')[0] }}</td>{% for r in role_labels %}<td class="text-center">{% if r in allowed %}<span class="text-teal" aria-label="allowed">●</span>{% else %}<span class="muted" aria-label="not allowed">·</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>
+
+  <div class="section-head mt-5"><span class="num">2</span><h2>Proof: the database refuses</h2><span class="aside">real statements, sent with restricted accounts</span></div>
+  <button class="btn btn-primary" @click="run()" :disabled="busy" x-text="busy ? 'Trying…' : 'Try forbidden actions'"></button>
+  <template x-if="error"><div class="note note-bad mt-3" x-text="error"></div></template>
+  <div class="table-wrap mt-3" x-show="probes">
+    <table class="table"><thead><tr><th>What we tried</th><th>SQL</th><th>Result</th></tr></thead>
+      <tbody><template x-for="(p, i) in (probes || [])" :key="i"><tr class="fade-in">
+        <td><div x-text="p.label"></div><div class="tiny muted mono" x-text="'as ' + p.account"></div></td>
+        <td><code class="small" x-text="p.sql"></code></td>
+        <td><span class="pill" :class="p.outcome === 'REFUSED' ? 'pill-bad' : 'pill-ok'" x-text="p.outcome"></span></td></tr></template></tbody></table>
+  </div>
+</div>
+{% endblock %}

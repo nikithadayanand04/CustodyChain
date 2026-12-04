@@ -1,0 +1,56 @@
+{% extends "lab/_module.html" %}
+{% block badges %}<span class="real">Live MongoDB</span>{% endblock %}
+{% block module %}
+{% set purpose = {
+  'ledger': 'the tamper-evident history: one document per change, each linked to the previous one by a hash',
+  'transport_buckets': 'GPS points while an item is being transported (one document per hour)',
+  'forensic_reports': 'lab findings — every tool reports different fields, so a flexible document fits',
+  'sessions': 'who is signed in; deleted automatically after 15 idle minutes (TTL index)',
+  'cctv_metadata': 'objects detected in CCTV footage, uploaded as JSON'
+} %}
+<div x-data="nosqlLab()" x-init="load()">
+  <div class="note note-info mb-4"><div>
+    <b>Why MongoDB as well as MySQL?</b> MySQL stores the structured records that need strict rules and joins (cases, evidence, custody).
+    MongoDB stores data whose shape varies or that arrives in large amounts — GPS points, lab findings — and the append-only ledger.
+    Both are linked by <span class="mono">evidence_id</span>.
+  </div></div>
+  <template x-if="error"><div class="note note-bad mb-3" x-text="error"></div></template>
+  <div x-show="st">
+    <div class="section-head"><span class="num">1</span><h2>Three copies of the data (replica set)</h2></div>
+    <div class="members">
+      <template x-for="m in (st ? st.replica.members : [])" :key="m.name">
+        <div class="member" :class="m.state"><div class="st" x-text="m.state"></div><div class="nm mono" x-text="m.name"></div>
+          <div class="small muted" x-text="m.state === 'PRIMARY' ? 'takes all writes' : 'keeps a live copy'"></div></div>
+      </template>
+    </div>
+    <p class="small mt-3 mb-2">If the PRIMARY server stops, the other two hold an election and one of them becomes the new PRIMARY within seconds — the website keeps working.</p>
+    <div class="d-flex gap-3 align-items-center flex-wrap">
+      <button class="btn btn-ghost btn-sm" @click="load()">Refresh</button>
+      <template x-if="st && st.can_failover"><button class="btn btn-danger btn-sm" @click="failover()" :disabled="foBusy" x-text="foBusy ? 'Election in progress…' : 'Stop the primary (show failover)'"></button></template>
+      <span class="small muted" x-show="st && !st.can_failover">Sign in as an administrator to show a failover.</span>
+    </div>
+    <template x-if="fo"><div class="verdict mt-3" :class="fo.ok ? 'ok' : 'bad'"><div x-text="fo.ok ? 'New primary elected in ' + fo.seconds + ' s: ' + fo.old_primary + ' → ' + fo.new_primary : 'No new primary within 40 s.'"></div></div></template>
+
+    <div class="section-head mt-5"><span class="num">2</span><h2>What we store in MongoDB</h2></div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Collection</th><th>What it holds</th><th>Documents</th><th></th></tr></thead>
+      <tbody><template x-for="c in (st ? st.collections : [])" :key="c.name">
+        <tr><td class="mono" x-text="c.name"></td><td class="small" x-text='({{ purpose|tojson }})[c.name] || ""'></td><td class="mono" x-text="c.count"></td>
+          <td><button class="btn btn-quiet btn-sm" x-show="c.sample" @click="open = open === c.name ? null : c.name" x-text="open === c.name ? 'Hide' : 'Example'"></button></td></tr>
+      </template></tbody></table></div>
+    <template x-for="c in (st ? st.collections : [])" :key="'s' + c.name"><div x-show="open === c.name" class="mt-2">
+      <div class="panel-title"><h3 x-text="c.name + ' — shape of one document'"></h3></div>
+      <pre class="plan jsondoc" x-text="c.sample"></pre></div></template>
+
+    <div class="section-head mt-5"><span class="num">3</span><h2>A simple MongoDB query</h2><span class="aside">like GROUP BY in SQL</span></div>
+    <p class="small">Count the ledger entries for each MySQL table, using MongoDB&rsquo;s <span class="mono">$group</span>.</p>
+    <button class="btn btn-primary" @click="aggregate()" :disabled="aggBusy" x-text="aggBusy ? 'Counting…' : 'Run the query'"></button>
+    <template x-if="agg">
+      <div class="cols cols-2 mt-3">
+        <pre class="plan" x-text="agg.pipeline"></pre>
+        <div class="stack" style="gap:6px"><template x-for="row in agg.aggregate.rows" :key="row._id"><div class="meter"><span class="mono small" x-text="row.n"></span><div class="track"><div class="fill" :style="'width:' + (row.n / mx(agg.aggregate.rows) * 100) + '%'"></div></div><span class="small muted" x-text="row._id"></span></div></template></div>
+      </div>
+    </template>
+  </div>
+</div>
+{% endblock %}

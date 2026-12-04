@@ -1,0 +1,16 @@
+flask==3.1.3
+flask-login==0.6.3
+flask-wtf==1.3.0
+bcrypt>=4.1
+mysql-connector-python>=9.0
+pymongo>=4.8
+pycryptodome>=3.20
+reportlab>=4.2
+qrcode>=7.4
+pillow>=10.4
+python-dotenv>=1.0
+requests>=2.32
+pytest>=8.0
+playwright>=1.45
+apscheduler>=3.10,<4
+scikit-learn>=1.4

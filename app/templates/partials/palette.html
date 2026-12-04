@@ -1,0 +1,19 @@
+<div x-data="palette()" x-init="init()" @keydown.window="globalKey($event)">
+  <template x-if="isOpen">
+    <div class="palette-back" @click.self="close()" role="dialog" aria-modal="true" aria-label="Search">
+      <div class="palette" @keydown="navKey($event)">
+        <div class="ps"><svg class="ico muted"><use href="#i-search"/></svg>
+          <input x-ref="q" type="text" placeholder="EV-0012, FIR, title, hash, page…" x-model="q" @input.debounce.180ms="fetchItems()" aria-label="Search" autocomplete="off"></div>
+        <ul role="listbox">
+          <template x-for="(it, i) in items" :key="it.url + i">
+            <li :class="i === sel && 'sel'" role="option" :aria-selected="i === sel">
+              <a :href="it.url" @mouseenter="sel = i"><i class="bi" :class="'bi-' + it.icon"></i><span class="truncate" x-text="it.label"></span><span class="k" x-text="it.sub || it.kind"></span></a>
+            </li>
+          </template>
+          <li x-show="!items.length" class="muted small p-3">No matches. Try an evidence number like <kbd>EV-12</kbd> or part of an FIR.</li>
+        </ul>
+        <div class="pf"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div>
+      </div>
+    </div>
+  </template>
+</div>
